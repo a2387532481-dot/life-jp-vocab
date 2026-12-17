@@ -1,73 +1,69 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getFirstWord, getSceneCounts, type SceneCount } from '@/db';
+import { getRemainingNewCount, getSceneCounts, type SceneCount } from '@/db';
 import { useDatabase } from '@/db/context';
-import { newCard, previewRatings } from '@/fsrs';
-import { SCENES, type Word } from '@/types';
-
-type Preview = Awaited<ReturnType<typeof previewRatings>>;
+import { SCENES, type SceneTag } from '@/types';
 
 export default function HomeScreen() {
   const db = useDatabase();
   const [counts, setCounts] = useState<SceneCount[]>([]);
-  const [word, setWord] = useState<Word | null>(null);
-  const [preview, setPreview] = useState<Preview>([]);
+  const [remaining, setRemaining] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
-    async function load() {
-      const [sceneCounts, firstWord] = await Promise.all([getSceneCounts(db), getFirstWord(db)]);
-      if (!firstWord) throw new Error('词库中没有词条');
-      const now = new Date();
-      const intervals = await previewRatings(await newCard(firstWord.id, now), now);
-      if (active) { setCounts(sceneCounts); setWord(firstWord); setPreview(intervals); }
-    }
-    load().catch((reason: unknown) => {
+    Promise.all([getSceneCounts(db), getRemainingNewCount(db)]).then(([rows, limit]) => {
+      if (active) { setCounts(rows); setRemaining(limit); setError(null); }
+    }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : String(reason));
     });
     return () => { active = false; };
-  }, [db]);
+  }, [db]));
 
+  const start = (scene?: SceneTag) => router.push(scene ? { pathname: '/study', params: { scene } } : '/study');
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>日本生活词汇</Text>
-        <Text style={styles.subtitle}>词库与复习间隔 · 基础功能预览</Text>
-        {error ? <Text style={styles.error}>加载失败：{error}</Text> : null}
-        <View style={styles.card}>
-          <Text style={styles.heading}>生活场景词数</Text>
-          {SCENES.filter((scene) => counts.some((item) => item.scene_tag === scene.tag)).map((scene) => (
-            <View key={scene.tag} style={styles.row}>
-              <Text style={styles.text}>{scene.label}</Text>
-              <Text style={styles.text}>{counts.find((item) => item.scene_tag === scene.tag)?.total} 词</Text>
-            </View>
-          ))}
+        <View style={styles.header}>
+          <View><Text style={styles.title}>日本生活词汇</Text><Text style={styles.muted}>每天一点，找回熟悉的日语</Text></View>
+          <Pressable onPress={() => Alert.alert('设置', '设置与备份功能将在下一阶段开放。')}><Text style={styles.link}>设置</Text></Pressable>
         </View>
-        {word ? <View style={styles.card}>
-          <Text style={styles.heading}>复习间隔预览</Text>
-          <Text style={styles.text}>{word.display_text ?? word.kanji ?? word.reading} · {word.meaning_zh}</Text>
-          {preview.map((item) => (
-            <View key={item.grade} style={styles.row}>
-              <Text style={styles.text}>{item.label}</Text><Text style={styles.text}>{item.interval}</Text>
-            </View>
-          ))}
-        </View> : null}
+        {error ? <Text style={styles.error}>加载失败：{error}</Text> : null}
+        <View style={styles.summary}>
+          <Text style={styles.label}>今日学习</Text>
+          <View style={styles.row}>
+            <View><Text style={styles.number}>{counts.reduce((n, item) => n + item.due, 0)}</Text><Text style={styles.muted}>待复习</Text></View>
+            <View><Text style={styles.number}>{remaining}</Text><Text style={styles.muted}>剩余新词额度</Text></View>
+          </View>
+          <Pressable style={styles.primary} onPress={() => start()}><Text style={styles.primaryText}>全部场景混合开始</Text></Pressable>
+        </View>
+        <Text style={styles.section}>生活场景</Text>
+        {SCENES.map((scene) => {
+          const count = counts.find((item) => item.scene_tag === scene.tag);
+          if (!count?.total) return null;
+          return <Pressable key={scene.tag} style={styles.card} onPress={() => start(scene.tag)}>
+            <View style={styles.row}><Text style={styles.cardTitle}>{scene.label}</Text><Text style={styles.link}>›</Text></View>
+            <Text style={styles.muted}>待复习 {count.due}　·　新词 {count.new_words}　·　已学 {count.learned}　·　跳过 {count.archived}</Text>
+          </Pressable>;
+        })}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F6F2' },
-  content: { padding: 24, gap: 16 },
-  title: { color: '#1F2421', fontSize: 28, fontWeight: '700' },
-  subtitle: { color: '#646B66', fontSize: 15 },
-  card: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 18, padding: 20, gap: 12 },
-  heading: { color: '#2C4A6E', fontSize: 18, fontWeight: '700' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  text: { color: '#1F2421', fontSize: 16 },
-  error: { color: '#9A3B33' },
+  safe: { flex: 1, backgroundColor: '#F7F6F2' }, content: { padding: 22, gap: 16, paddingBottom: 40 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  title: { color: '#1F2421', fontSize: 28, fontWeight: '700', marginBottom: 5 },
+  muted: { color: '#646B66', fontSize: 14, lineHeight: 22 }, link: { color: '#2C4A6E', fontSize: 18, fontWeight: '600' },
+  summary: { backgroundColor: '#FFFFFF', borderColor: '#E6E2D8', borderWidth: 1, borderRadius: 20, padding: 20, gap: 16 },
+  label: { color: '#2C4A6E', fontWeight: '700', fontSize: 17 }, row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  number: { color: '#1F2421', fontSize: 30, fontWeight: '700' },
+  primary: { backgroundColor: '#2C4A6E', padding: 16, alignItems: 'center', borderRadius: 14 }, primaryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  section: { color: '#1F2421', fontSize: 20, fontWeight: '700', marginTop: 4 },
+  card: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 18, padding: 18, gap: 9 },
+  cardTitle: { color: '#1F2421', fontSize: 18, fontWeight: '700' }, error: { color: '#9A3B33' },
 });

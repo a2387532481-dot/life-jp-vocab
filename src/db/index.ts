@@ -118,3 +118,48 @@ export async function saveReviewCard(db: SQLiteDatabase, wordId: number, card: R
   card.stability, card.stabilityFast, card.difficulty, card.state, card.scheduleStatus,
   card.scheduledDays, card.learningStep, card.reps, card.lapses, firstStudiedAt.getTime());
 }
+
+export async function getSettings(db: SQLiteDatabase) {
+  const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings');
+  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((row) => [row.key, row.value])) };
+}
+
+export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date()): Promise<number> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const settings = await getSettings(db);
+  const row = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM review_cards WHERE first_studied_at >= ? AND first_studied_at < ?', start, end,
+  );
+  const limit = Number(settings.daily_new_limit);
+  return Math.max(0, (Number.isInteger(limit) && limit >= 0 ? limit : 20) - (row?.count ?? 0));
+}
+
+export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<Word[]> {
+  const remaining = await getRemainingNewCount(db, now);
+  const sceneFilter = scene ?? null;
+  const due = await db.getAllAsync<Word>(`
+    SELECT w.* FROM words w JOIN review_cards c ON c.word_id = w.id
+    WHERE c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due <= ?
+      AND (? IS NULL OR w.scene_tag = ?)
+    ORDER BY c.due ASC, w.id ASC
+  `, now.getTime(), sceneFilter, sceneFilter);
+  const fresh = await db.getAllAsync<Word>(`
+    SELECT w.* FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
+    WHERE (c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL))
+      AND (? IS NULL OR w.scene_tag = ?)
+    ORDER BY w.freq_rank IS NULL, w.freq_rank ASC, w.id ASC LIMIT ?
+  `, sceneFilter, sceneFilter, remaining);
+  return [...due, ...fresh];
+}
+
+export async function setArchived(db: SQLiteDatabase, wordId: number, archived: boolean, card: ReviewCard): Promise<void> {
+  await db.runAsync(`
+    INSERT INTO review_cards (word_id, card_id, due, last_review, stability, stability_fast, difficulty,
+      state, schedule_status, scheduled_days, learning_step, reps, lapses, is_archived)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(word_id) DO UPDATE SET is_archived = excluded.is_archived
+  `, wordId, String(card.cardId), card.dueAt.getTime(), card.lastReviewAt?.getTime() ?? null,
+  card.stability, card.stabilityFast, card.difficulty, card.state, card.scheduleStatus,
+  card.scheduledDays, card.learningStep, card.reps, card.lapses, archived ? 1 : 0);
+}
