@@ -1,0 +1,120 @@
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+
+import seedWords from '@/data/mock_life_words.json';
+import { DEFAULT_SETTINGS, type ReviewCard, type SceneTag, type Word } from '@/types';
+
+const wordFields = [
+  'id', 'kanji', 'display_text', 'reading', 'pitch_accent', 'pos', 'meaning_zh',
+  'jlpt_level', 'scene_tag', 'register', 'freq_rank', 'context_hint',
+  'example_sentence', 'example_reading', 'example_meaning_zh',
+] as const;
+
+export async function initializeDatabase(): Promise<SQLiteDatabase> {
+  const db = await openDatabaseAsync('life-jp-vocab.db');
+  await db.execAsync(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS words (
+      id INTEGER PRIMARY KEY, kanji TEXT, display_text TEXT, reading TEXT NOT NULL,
+      pitch_accent INTEGER, pos TEXT NOT NULL, meaning_zh TEXT NOT NULL, jlpt_level TEXT,
+      scene_tag TEXT NOT NULL, register TEXT NOT NULL, freq_rank INTEGER,
+      context_hint TEXT NOT NULL, example_sentence TEXT NOT NULL,
+      example_reading TEXT NOT NULL, example_meaning_zh TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS review_cards (
+      word_id INTEGER PRIMARY KEY REFERENCES words(id),
+      card_id TEXT NOT NULL, due INTEGER NOT NULL, last_review INTEGER,
+      stability REAL NOT NULL, stability_fast REAL NOT NULL, difficulty REAL NOT NULL,
+      state INTEGER NOT NULL, schedule_status TEXT NOT NULL, scheduled_days REAL NOT NULL,
+      learning_step INTEGER NOT NULL, reps INTEGER NOT NULL, lapses INTEGER NOT NULL,
+      is_archived INTEGER NOT NULL DEFAULT 0, first_studied_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `);
+
+  const columns = wordFields.join(', ');
+  const placeholders = wordFields.map(() => '?').join(', ');
+  const updates = wordFields.filter((field) => field !== 'id').map((field) => `${field} = excluded.${field}`).join(', ');
+  await db.withTransactionAsync(async () => {
+    for (const word of seedWords as Word[]) {
+      await db.runAsync(
+        `INSERT INTO words (${columns}) VALUES (${placeholders}) ON CONFLICT(id) DO UPDATE SET ${updates}`,
+        wordFields.map((field) => word[field] ?? null),
+      );
+    }
+    for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+      await db.runAsync('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', key, value);
+    }
+  });
+  return db;
+}
+
+export interface SceneCount {
+  scene_tag: SceneTag;
+  total: number;
+  due: number;
+  new_words: number;
+  learned: number;
+  archived: number;
+}
+
+export async function getSceneCounts(db: SQLiteDatabase, now = new Date()): Promise<SceneCount[]> {
+  return db.getAllAsync<SceneCount>(`
+    SELECT w.scene_tag, COUNT(*) AS total,
+      SUM(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due <= ? THEN 1 ELSE 0 END) AS due,
+      SUM(CASE WHEN c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL) THEN 1 ELSE 0 END) AS new_words,
+      SUM(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL THEN 1 ELSE 0 END) AS learned,
+      SUM(CASE WHEN c.is_archived = 1 THEN 1 ELSE 0 END) AS archived
+    FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
+    GROUP BY w.scene_tag
+  `, now.getTime());
+}
+
+export async function getFirstWord(db: SQLiteDatabase): Promise<Word | null> {
+  return db.getFirstAsync<Word>('SELECT * FROM words ORDER BY id LIMIT 1');
+}
+
+interface ReviewRow {
+  card_id: string;
+  due: number;
+  last_review: number | null;
+  stability: number;
+  stability_fast: number;
+  difficulty: number;
+  state: ReviewCard['state'];
+  schedule_status: ReviewCard['scheduleStatus'];
+  scheduled_days: number;
+  learning_step: number;
+  reps: number;
+  lapses: number;
+}
+
+// Date conversion stays in the database layer; SQLite stores Unix milliseconds.
+export function reviewCardFromRow(row: ReviewRow): ReviewCard {
+  return {
+    cardId: row.card_id, dueAt: new Date(row.due),
+    lastReviewAt: row.last_review === null ? null : new Date(row.last_review),
+    stability: row.stability, stabilityFast: row.stability_fast, difficulty: row.difficulty,
+    state: row.state, scheduleStatus: row.schedule_status, scheduledDays: row.scheduled_days,
+    learningStep: row.learning_step, reps: row.reps, lapses: row.lapses,
+  };
+}
+
+export async function getReviewCard(db: SQLiteDatabase, wordId: number): Promise<ReviewCard | null> {
+  const row = await db.getFirstAsync<ReviewRow>('SELECT * FROM review_cards WHERE word_id = ?', wordId);
+  return row ? reviewCardFromRow(row) : null;
+}
+
+export async function saveReviewCard(db: SQLiteDatabase, wordId: number, card: ReviewCard, firstStudiedAt: Date): Promise<void> {
+  await db.runAsync(`
+    INSERT INTO review_cards (word_id, card_id, due, last_review, stability, stability_fast,
+      difficulty, state, schedule_status, scheduled_days, learning_step, reps, lapses, first_studied_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(word_id) DO UPDATE SET card_id=excluded.card_id, due=excluded.due,
+      last_review=excluded.last_review, stability=excluded.stability, stability_fast=excluded.stability_fast,
+      difficulty=excluded.difficulty, state=excluded.state, schedule_status=excluded.schedule_status,
+      scheduled_days=excluded.scheduled_days, learning_step=excluded.learning_step, reps=excluded.reps,
+      lapses=excluded.lapses, first_studied_at=COALESCE(review_cards.first_studied_at, excluded.first_studied_at)
+  `, wordId, String(card.cardId), card.dueAt.getTime(), card.lastReviewAt?.getTime() ?? null,
+  card.stability, card.stabilityFast, card.difficulty, card.state, card.scheduleStatus,
+  card.scheduledDays, card.learningStep, card.reps, card.lapses, firstStudiedAt.getTime());
+}
