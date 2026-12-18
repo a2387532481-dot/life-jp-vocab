@@ -1,56 +1,40 @@
-# Welcome to your Expo app 👋
+# 日本生活高频词
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+面向学过日语、希望重新熟悉生活场景用语的离线背词应用。包含场景学习、FSRS 复习、日语朗读、跳过与撤销、偏好设置和本地 JSON 备份。
 
-## Get started
+当前内置 **30 条示例词**，供测试完整流程；1,500–2,500 条正式词库尚未完成筛选、例句和人工校对，不能将候选数据当作正式词库。
 
-1. Install dependencies
+## 运行
 
-   ```bash
-   npm install
-   ```
+需要 Node.js 24 或更新版本、npm 和手机 Expo Go（SDK 58）。在 Windows PowerShell 中：
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+cd D:\dev\life-jp-vocab
+npm.cmd install
+npx.cmd expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+在 Mac 上使用 `npm install` 和 `npx expo start`。手机与电脑连接同一 Wi-Fi，用 Expo Go 打开二维码；iPhone 可用相机扫码。若提示登录，按 Expo Go 和命令行提示登录同一 Expo 账号。局域网无法连接时可尝试 `npx.cmd expo start --tunnel`（Mac 去掉 `.cmd`）。App 的学习记录保存在手机上，不依赖登录或后端。
 
-### Other setup steps
+## 备份与还原
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+设置页可导出 JSON 到系统分享面板，再保存到文件。导入前会先校验文件和词条 ID，明确确认后通过数据库事务覆盖记录和设置。建议卸载 App 或换手机前先导出备份；只有词库中存在的词条才能恢复，删除或替换词库时要保留词条 ID。
 
-## Learn more
+## 检查和打包
 
-To learn more about developing your project with Expo, look at the following resources:
+```powershell
+npx.cmd tsc --noEmit
+npx.cmd expo lint
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+`.github/workflows/build.yml` 提供手动构建和推送 `v*` 标签后的 Release 流程，尚需在实际 GitHub 仓库的 Actions 上验证。Android APK 使用 Expo 模板的**调试签名**，只适合测试；正式发布应配置自己的签名密钥。iOS IPA 未签名，需要自行签名安装。`app.json` 中的 `app.lifejpvocab.mobile` 为预设标识，正式签名前应根据自己的账号选择并验证唯一性。手机实测、云端构建和发布结果应分别确认。
 
-## Join the community
+## 词库来源与协议
 
-Join our community of developers creating universal apps.
+- App 源码使用 [MIT](LICENSE)；项目包含 Expo 模板代码，保留其原始版权声明。
+- 当前 30 条示例数据来自项目规范附录；示例中的日语读音、声调和用法仍需人工复核。
+- 离线候选脚本使用 [Tomoshi 开放数据 v2026-11-16](https://github.com/tomoshi-app/tomoshi-dict-data/releases/tag/v2026-11-16) 中的 `entries`、`zh_defs`、`freq_rank` 表，均为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。JMdict 数据 © [EDRDG](https://www.edrdg.org/edrdg/licence.html)，中文释义衍生内容 © Tomoshi (Y1Z)。本项目对其进行关键词筛选、字段转换和场景初步分类；相关衍生数据须保留上述署名和同协议共享。上游完整说明见其 [LICENSE](https://github.com/tomoshi-app/tomoshi-dict-data/blob/master/LICENSE.md) 与 [NOTICE](https://github.com/tomoshi-app/tomoshi-dict-data/blob/master/NOTICE.md)。
+- 可选例句候选来自 [Tatoeba](https://tatoeba.org/en/downloads) 周导出（CC BY 2.0 FR），脚本为每条例句记录日文和中文作者、句子链接及读音校对者。自动匹配的内容需要逐条校对，并在发布时提供逐句署名。详见 [scripts/README.md](scripts/README.md)。
+- `data/life_words.candidates.json` 是 1,629 条待审工作文件，不会被 App 加载；目前 332 条带日中例句建议，其中 77 条仍无例句读音。JMdict 衍生词条数据与 Tatoeba 例句分别遵循各自来源要求，详见 [data/README.md](data/README.md)。
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+截图和演示视频待手机验证后补充。
