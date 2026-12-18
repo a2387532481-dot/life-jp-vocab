@@ -1,0 +1,91 @@
+// Exercise the actual TypeScript data layer against Node's in-memory SQLite.
+// The small adapter replaces Expo's device-only SQLite binding for this test.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const ts = require('typescript');
+
+const native = new DatabaseSync(':memory:');
+const params = (args) => args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
+const db = {
+  execAsync: async (sql) => native.exec(sql),
+  runAsync: async (sql, ...args) => native.prepare(sql).run(...params(args)),
+  getAllAsync: async (sql, ...args) => native.prepare(sql).all(...params(args)),
+  getFirstAsync: async (sql, ...args) => native.prepare(sql).get(...params(args)) ?? null,
+};
+db.withTransactionAsync = async (task) => {
+  native.exec('BEGIN');
+  try { await task(); native.exec('COMMIT'); } catch (error) { native.exec('ROLLBACK'); throw error; }
+};
+db.withExclusiveTransactionAsync = (task) => db.withTransactionAsync(() => task(db));
+
+const cache = new Map();
+function load(file) {
+  file = path.resolve(file);
+  if (cache.has(file)) return cache.get(file).exports;
+  const module = { exports: {} };
+  cache.set(file, module);
+  const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const localRequire = (id) => {
+    if (id === 'expo-sqlite') return { openDatabaseAsync: async () => db };
+    if (id.startsWith('@/')) {
+      const target = path.join('src', id.slice(2));
+      if (target.endsWith('.json')) return require(path.resolve(target));
+      return load(fs.existsSync(`${target}.ts`) ? `${target}.ts` : path.join(target, 'index.ts'));
+    }
+    return require(id);
+  };
+  new Function('require', 'module', 'exports', js)(localRequire, module, module.exports);
+  return module.exports;
+}
+
+async function main() {
+  const data = load('src/db/index.ts');
+  const backup = load('src/db/backup.ts');
+  const fsrs = load('src/fsrs/index.ts');
+  await data.initializeDatabase();
+  const now = new Date('2026-12-18T12:00:00');
+  const queue = await data.getStudyQueue(db, undefined, now);
+  assert.equal(queue.length, 20);
+  assert.equal(queue[0].id, 5002);
+  assert.equal((await data.getStudyQueue(db, 'clinic', now)).length, 6);
+  const initial = await fsrs.newCard(5002, now);
+  await data.setArchived(db, 5002, true, initial);
+  assert.equal(await data.getRemainingNewCount(db, now), 20);
+  assert.ok(!(await data.getStudyQueue(db, undefined, now)).some((word) => word.id === 5002));
+  await data.setArchived(db, 5002, false, initial);
+  const reviewed = await fsrs.reviewCard(initial, 1, now);
+  await data.saveReviewCard(db, 5002, reviewed, now);
+  assert.equal(await data.getRemainingNewCount(db, now), 19);
+  assert.equal((await data.getStudyQueue(db, undefined, new Date(reviewed.dueAt.getTime() + 1)))[0].id, 5002);
+  await data.setArchived(db, 1002, true, await fsrs.newCard(1002, now));
+  await data.setSetting(db, 'daily_new_limit', '8');
+
+  const original = await backup.createBackup(db);
+  const parsed = await backup.parseBackup(JSON.stringify(original), db);
+  native.exec('DELETE FROM review_cards');
+  await data.setSetting(db, 'daily_new_limit', '77');
+  await backup.restoreBackup(db, parsed);
+  const restored = await backup.createBackup(db);
+  assert.deepEqual(restored.review_cards, original.review_cards);
+  assert.deepEqual(restored.settings, original.settings);
+
+  const invalid = [
+    'invalid',
+    JSON.stringify({ ...original, schema_version: 99 }),
+    JSON.stringify({ ...original, settings: { ...original.settings, auto_speak: true } }),
+    JSON.stringify({ ...original, review_cards: [{ ...original.review_cards[0], word_id: 999999 }] }),
+    JSON.stringify({ ...original, review_cards: [original.review_cards[0], original.review_cards[0]] }),
+  ];
+  for (const sample of invalid) await assert.rejects(() => backup.parseBackup(sample, db));
+  await assert.rejects(() => backup.restoreBackup(db, { ...parsed, review_cards: [...parsed.review_cards, parsed.review_cards[0]] }));
+  assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
+  await data.initializeDatabase();
+  assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
+  console.log('Queue, archive, backup validation, restoration, rollback and reimport checks passed.');
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });

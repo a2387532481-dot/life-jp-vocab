@@ -1,0 +1,36 @@
+# 词库候选提取
+
+`build_life_words.py` 从 Tomoshi 开放数据中的 `entries`、`zh_defs`、`freq_rank` 表提取候选词。上游版本及许可见根目录 README。源文件不纳入仓库。
+
+下载 [Tomoshi 开放数据库](https://github.com/tomoshi-app/tomoshi-dict-data/releases/tag/v2026-11-16) 的 `tomoshi-dict-open.db.zst`，解压后运行：
+
+```powershell
+python scripts/build_life_words.py --database D:\data\tomoshi-dict-open.db --output D:\data\life_words.candidates.json
+```
+
+输出仅供筛选：场景是通过中文释义关键词粗筛的，词频排序来自 JMdict 的优先级标记，不等于真实口语词频。上游未提供可用的日语例句和例句读音，脚本将语体、语境与例句留空，并标记 `needs_review`。必须逐条核对场景、词义、读音、语体、例句及来源，才能生成符合应用要求的正式词库；**不要直接替换 App 的种子数据**。`sign_and_counter.json` 是手工补充清单的预留文件，目前为空。
+
+## 可选：添加例句候选
+
+从 [Tatoeba 周导出](https://tatoeba.org/en/downloads) 下载下列四个文件到同一目录：
+
+- `jpn_sentences_detailed.tsv.bz2`、`jpn_transcriptions.tsv.bz2`、`jpn-cmn_links.tsv.bz2`：位于 [jpn 目录](https://downloads.tatoeba.org/exports/per_language/jpn/)。
+- `cmn_sentences_detailed.tsv.bz2`：位于 [cmn 目录](https://downloads.tatoeba.org/exports/per_language/cmn/)。
+
+```powershell
+python scripts/add_tatoeba_examples.py --candidates D:\data\life_words.candidates.json --exports D:\data\tatoeba --output D:\data\life_words.with-examples.json
+```
+
+这些导出依据 [Tatoeba 下载页面](https://tatoeba.org/en/downloads)按 CC BY 2.0 FR 提供。脚本保留日文、中文各自的作者及句子链接，以及读音校对者，供逐句署名。精确字符串匹配不能保证词义一致或语境适合；中文也可能是繁体。**所有结果仍须人工核对**，并应保留或提供可访问的逐句署名清单。
+
+当前的待审结果位于 `data/life_words.candidates.json`，其中 1,629 条词有 332 条匹配到日中例句；255 条带有人工校对的平假名读音，其余 77 条保留读音空缺等待补充。这些数据不会被 App 加载。
+
+## 生成正式格式
+
+核对并补齐每条记录后，将该记录的 `needs_review` 改为 `false`，保留例句来源，再运行：
+
+```powershell
+python scripts/compile_life_words.py --reviewed data/life_words.candidates.json --output D:\data\life_words.json --attribution D:\data\example-attributions.json
+```
+
+脚本保留原有 30 条种子 ID，检查必填字段、重复 ID、语体和例句署名，默认要求至少 1,500 条已校对词；条件不足时不会写出正式词库。运行成功后，仍应检查结果，再将词库和署名清单接入 App。

@@ -38,6 +38,10 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# Python script cache
+__pycache__/
+*.py[cod]
+
 example
 
 # generated native folders
