@@ -8,9 +8,11 @@
     "scheme": "lifejpvocab",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "app.lifejpvocab.mobile",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "app.lifejpvocab.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,7 +35,8 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

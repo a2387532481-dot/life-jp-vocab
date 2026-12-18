@@ -163,3 +163,11 @@ export async function setArchived(db: SQLiteDatabase, wordId: number, archived: 
   card.stability, card.stabilityFast, card.difficulty, card.state, card.scheduleStatus,
   card.scheduledDays, card.learningStep, card.reps, card.lapses, archived ? 1 : 0);
 }
+
+export async function setSetting(db: SQLiteDatabase, key: keyof typeof DEFAULT_SETTINGS, value: string): Promise<void> {
+  await db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', key, value);
+}
+
+export async function restoreAllArchived(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('UPDATE review_cards SET is_archived = 0 WHERE is_archived = 1');
+}

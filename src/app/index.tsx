@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRemainingNewCount, getSceneCounts, type SceneCount } from '@/db';
@@ -29,7 +29,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View><Text style={styles.title}>日本生活词汇</Text><Text style={styles.muted}>每天一点，找回熟悉的日语</Text></View>
-          <Pressable onPress={() => Alert.alert('设置', '设置与备份功能将在下一阶段开放。')}><Text style={styles.link}>设置</Text></Pressable>
+          <Pressable onPress={() => router.push('/settings')}><Text style={styles.link}>设置</Text></Pressable>
         </View>
         {error ? <Text style={styles.error}>加载失败：{error}</Text> : null}
         <View style={styles.summary}>
