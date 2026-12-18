@@ -35,4 +35,14 @@ python scripts/compile_life_words.py --reviewed data/life_words.candidates.json 
 
 脚本保留原有 30 条种子 ID，检查必填字段、重复 ID、语体和例句署名，默认要求至少 1,500 条已校对词；条件不足时不会写出正式词库。运行成功后，仍应检查结果，再将词库和署名清单接入 App。
 
+## 核对词形与读音
+
+从 [EDRDG JMdict 下载页](https://www.edrdg.org/jmdict/j_jmdict.html)下载 `JMdict_e.gz` 后，可用标准库脚本核对种子词和候选词的读音是否属于对应词形；片假名会先规范为平假名比较，并遵守 JMdict 的词形限制：
+
+```powershell
+python scripts/audit_jmdict_readings.py --jmdict D:\data\JMdict_e.gz
+```
+
+候选词以 JMdict `ent_seq` 对应记录核对；种子词按显示词形核对。报告里的 `unresolved` 表示 JMdict 没有完全相同的复合表达，需要人工确认，不能直接视为错误。该检查只核对读音与词形，不代表中文释义、声调或使用场景已审核。
+
 App 启动时根据 `src/data/vocabulary-version.ts` 中的 `APP_VOCABULARY_VERSION` 执行词库 upsert；词库变更时必须提高版本号。数据库迁移仅增加来源与候选标记列，既有 `review_cards` 不会清空。

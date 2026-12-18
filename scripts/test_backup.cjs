@@ -68,7 +68,10 @@ async function main() {
   assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words').get().count, 1659);
   assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words WHERE is_candidate = 1').get().count, 1629);
   assert.ok(native.prepare("SELECT 1 FROM pragma_table_info('words') WHERE name='example_source'").get());
-  assert.equal(native.prepare("SELECT value FROM settings WHERE key='vocabulary_data_version'").get().value, '2');
+  assert.equal(native.prepare("SELECT value FROM settings WHERE key='vocabulary_data_version'").get().value, '3');
+  assert.equal(native.prepare('SELECT reading FROM words WHERE id=1004').get().reading, 'ぜいぬき');
+  assert.equal(native.prepare('SELECT reading, meaning_zh FROM words WHERE id=1382060').get().reading, 'ぜいびき');
+  assert.equal(native.prepare('SELECT meaning_zh FROM words WHERE id=1382060').get().meaning_zh, '税后；扣除税款后的（收入、利润等）');
   const now = new Date('2026-12-18T12:00:00');
   const queue = await data.getStudyQueue(db, undefined, now);
   assert.equal(queue.length, 20);

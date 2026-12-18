@@ -10,6 +10,7 @@ FIELDS = (
     'example_sentence', 'example_reading', 'example_meaning_zh',
     'is_candidate', 'example_source',
 )
+OVERRIDABLE_FIELDS = {'display_text', 'reading', 'meaning_zh', 'context_hint'}
 
 
 def local_pos(value):
@@ -43,6 +44,7 @@ def main():
     args = parser.parse_args()
     seeds = json.loads((ROOT / 'src/data/mock_life_words.json').read_text(encoding='utf-8'))
     candidates = json.loads((ROOT / 'data/life_words.candidates.json').read_text(encoding='utf-8'))
+    overrides = json.loads((ROOT / 'data/life_words.overrides.json').read_text(encoding='utf-8'))
     words = []
     ids = set()
     for word in seeds:
@@ -82,6 +84,19 @@ def main():
         ids.add(word_id)
     if len(words) != len(seeds) + len(candidates):
         raise ValueError('not all words were imported')
+    by_id = {word['id']: word for word in words}
+    for raw_id, values in overrides.items():
+        try:
+            word_id = int(raw_id)
+        except (TypeError, ValueError) as error:
+            raise ValueError(f'invalid vocabulary override ID {raw_id}') from error
+        if word_id not in by_id:
+            raise ValueError(f'vocabulary override references missing word {word_id}')
+        if not isinstance(values, dict) or not values or set(values) - OVERRIDABLE_FIELDS:
+            raise ValueError(f'invalid vocabulary override fields for {word_id}')
+        if any(not isinstance(value, str) or not value.strip() for value in values.values()):
+            raise ValueError(f'vocabulary overrides must be non-empty strings for {word_id}')
+        by_id[word_id].update(values)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(words, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

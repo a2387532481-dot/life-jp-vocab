@@ -76,7 +76,7 @@ export default function StudyScreen() {
 
   useEffect(() => {
     if (autoSpeak && current) {
-      speakJapanese(current.word.display_text ?? current.word.kanji ?? current.word.reading).catch((reason: unknown) => setError(String(reason)));
+      speakJapanese(current.word.reading).catch((reason: unknown) => setError(String(reason)));
     }
   }, [autoSpeak, currentId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -181,7 +181,7 @@ export default function StudyScreen() {
           </Pressable>
           <View style={styles.actions}>
             {!flipped && mode === 'word' && term !== word.reading ? <Pressable onPress={() => setHideKana(!hideKana)}><Text style={styles.link}>{hideKana ? '显示假名' : '隐藏假名'}</Text></Pressable> : null}
-            <Pressable onPress={() => speak(flipped && hasExample ? word.example_sentence : term)}><Text style={styles.link}>{flipped && hasExample ? '播放例句' : flipped ? '播放词头' : '播放发音'} ♪</Text></Pressable>
+            <Pressable onPress={() => speak(flipped && hasExample ? word.example_reading || word.example_sentence : word.reading)}><Text style={styles.link}>{flipped && hasExample ? '播放例句' : flipped ? '播放词头' : '播放发音'} ♪</Text></Pressable>
           </View>
         </View>
         {!flipped ? <Pressable disabled={busy || !currentCard} onPress={skip} style={styles.skip}><Text style={styles.muted}>太熟了，先跳过</Text></Pressable> : <View style={styles.ratings}>

@@ -27,7 +27,7 @@ npx.cmd tsc --noEmit
 npx.cmd expo lint
 ```
 
-`.github/workflows/build.yml` 提供手动构建和推送 `v*` 标签后的 Release 流程，尚需在实际 GitHub 仓库的 Actions 上验证。Android APK 使用 Expo 模板的**调试签名**，只适合测试；正式发布应配置自己的签名密钥。iOS IPA 未签名，需要自行签名安装。`app.json` 中的 `app.lifejpvocab.mobile` 为预设标识，正式签名前应根据自己的账号选择并验证唯一性。手机实测、云端构建和发布结果应分别确认。
+`.github/workflows/build.yml` 提供手动构建和推送 `v*` 标签后的 GitHub Release 流程；Android/iOS 手动构建已在 Actions 验证，标签发布流程尚未实际执行。Android APK 使用 Expo 模板的**调试签名**，适合测试和直接分享，不适合提交应用商店；正式发布应配置自己的签名密钥。iOS IPA 未签名，需要通过 AltStore 等工具签名，或配置 Apple 开发者签名后上传 TestFlight/App Store。`app.json` 中的 `app.lifejpvocab.mobile` 为预设标识，正式发布前应根据自己的账号确认标识和签名设置。
 
 ## 词库来源与协议
 
