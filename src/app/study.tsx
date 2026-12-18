@@ -16,6 +16,7 @@ const badgeColors: Record<RegisterType, { backgroundColor: string; color: string
   '口语': { backgroundColor: '#E7F2EC', color: '#2D6A4F' },
   '店员礼貌': { backgroundColor: '#FDF1DE', color: '#9C6214' },
   '看板书面': { backgroundColor: '#F7E8E6', color: '#9A3B33' },
+  '待校对': { backgroundColor: '#EFEDF5', color: '#605578' },
 };
 
 export default function StudyScreen() {
@@ -127,7 +128,8 @@ export default function StudyScreen() {
 
   const word = current?.word;
   const term = word ? word.display_text ?? word.kanji ?? word.reading : '';
-  const match = word && (word.example_sentence.includes(term) ? term : word.example_sentence.includes(word.reading) ? word.reading : null);
+  const hasExample = Boolean(word?.example_sentence);
+  const match = word && hasExample ? (word.example_sentence.includes(term) ? term : word.example_sentence.includes(word.reading) ? word.reading : null) : null;
   const waiting = queue.length > 0 && !current;
   const seconds = waiting ? Math.max(1, Math.ceil((Math.min(...queue.map((item) => item.availableAt)) - now) / 1000)) : 0;
   const speak = (text: string) => { speakJapanese(text).catch((reason: unknown) => setError(String(reason))); };
@@ -143,7 +145,7 @@ export default function StudyScreen() {
       {!loaded ? <Text style={styles.muted}>正在准备词卡…</Text> : waiting ? <View style={styles.card}><Text style={styles.heading}>稍等一下</Text><Text style={styles.body}>还有 {queue.length} 个词需要巩固，约 {Math.ceil(seconds / 60)} 分钟后继续。</Text><Text style={styles.muted}>页面会在到期时自动显示词卡。</Text></View> : !word ? <View style={styles.card}><Text style={styles.heading}>今天完成啦</Text><Text style={styles.body}>本次完成 {completed.size} 个词</Text><Pressable style={styles.primary} onPress={() => router.replace('/')}><Text style={styles.primaryText}>返回首页</Text></Pressable></View> : <>
         <View style={styles.header}>
           <Text style={styles.muted}>{SCENES.find((item) => item.tag === word.scene_tag)?.label}</Text>
-          <Text style={[styles.badge, badgeColors[word.register]]}>{word.register}</Text>
+          <Text style={[styles.badge, badgeColors[word.is_candidate ? '待校对' : word.register]]}>{word.is_candidate ? '候选待校对' : word.register}</Text>
         </View>
         <View style={styles.modeRow}>
           <Pressable style={[styles.mode, mode === 'word' && styles.selected]} onPress={() => setMode('word')}><Text style={styles.modeText}>单词模式</Text></Pressable>
@@ -154,21 +156,32 @@ export default function StudyScreen() {
             {!flipped ? <>
               {mode === 'word' ? <><Text style={styles.term}>{term}</Text>{!hideKana && term !== word.reading ? <Text style={styles.reading}>{word.reading}</Text> : null}</> : <>
                 <Text style={styles.context}>{match ? word.example_sentence.replace(match, '（　　）') : word.context_hint}</Text>
-                {!match ? <Text style={styles.body}>{word.example_sentence}</Text> : null}
+                {hasExample && !match ? <Text style={styles.body}>{word.example_sentence}</Text> : null}
               </>}
-              <Text style={styles.hint}>{mode === 'context' && !match ? '回忆目标表达，点击翻面查看' : '点击卡片翻面'}</Text>
+              <Text style={styles.hint}>{mode === 'context' && !hasExample ? '例句待补充，点击翻面查看词义' : mode === 'context' && !match ? '回忆目标表达，点击翻面查看' : '点击卡片翻面'}</Text>
             </> : <>
               <Text style={styles.term}>{term}</Text>
               {term !== word.reading ? <Text style={styles.reading}>{word.reading}</Text> : null}
               <Text style={styles.muted}>{word.pitch_accent !== null ? `[${word.pitch_accent}]  ` : ''}{word.pos}{word.jlpt_level ? `  ·  ${word.jlpt_level}` : ''}</Text>
               <Text style={styles.meaning}>{word.meaning_zh}</Text><Text style={styles.body}>{word.context_hint}</Text>
-              <View style={styles.divider} /><Text style={styles.body}>{word.example_sentence}</Text><Text style={styles.muted}>{word.example_reading}</Text><Text style={styles.muted}>{word.example_meaning_zh}</Text>
+              <View style={styles.divider} />
+              {hasExample ? <>
+                <Text style={styles.body}>{word.example_sentence}</Text>
+                <Text style={styles.muted}>{word.example_reading || '例句假名读音待补充'}</Text>
+                {word.example_meaning_zh ? <Text style={styles.muted}>{word.example_meaning_zh}</Text> : null}
+                {word.example_source ? <View style={styles.sourceBox}>
+                  <Text style={styles.sourceTitle}>例句来源 · Tatoeba（CC BY 2.0 FR）</Text>
+                  <Text style={styles.sourceText}>日文：{word.example_source.japanese_author} · {word.example_source.japanese_url}</Text>
+                  <Text style={styles.sourceText}>译文：{word.example_source.translation_author} · {word.example_source.translation_url}</Text>
+                  {word.example_source.transcription_reviewer ? <Text style={styles.sourceText}>读音校对：{word.example_source.transcription_reviewer}</Text> : null}
+                </View> : null}
+              </> : <Text style={styles.muted}>生活例句与读音待补充；这条候选词的释义和场景也需要校对。</Text>}
               <Text style={styles.hint}>点击卡片返回正面</Text>
             </>}
           </Pressable>
           <View style={styles.actions}>
             {!flipped && mode === 'word' && term !== word.reading ? <Pressable onPress={() => setHideKana(!hideKana)}><Text style={styles.link}>{hideKana ? '显示假名' : '隐藏假名'}</Text></Pressable> : null}
-            <Pressable onPress={() => speak(flipped ? word.example_sentence : term)}><Text style={styles.link}>{flipped ? '播放例句' : '播放发音'} ♪</Text></Pressable>
+            <Pressable onPress={() => speak(flipped && hasExample ? word.example_sentence : term)}><Text style={styles.link}>{flipped && hasExample ? '播放例句' : flipped ? '播放词头' : '播放发音'} ♪</Text></Pressable>
           </View>
         </View>
         {!flipped ? <Pressable disabled={busy || !currentCard} onPress={skip} style={styles.skip}><Text style={styles.muted}>太熟了，先跳过</Text></Pressable> : <View style={styles.ratings}>
@@ -196,4 +209,6 @@ const styles = StyleSheet.create({
   rating: { paddingVertical: 14, alignItems: 'center', borderRadius: 12 }, primary: { backgroundColor: '#2C4A6E', padding: 15, alignItems: 'center', borderRadius: 12 },
   primaryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 }, disabled: { opacity: 0.5 },
   notice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#E7F2EC', borderRadius: 12, padding: 12, gap: 8 }, error: { color: '#9A3B33' },
+  sourceBox: { backgroundColor: '#F7F6F2', borderRadius: 10, padding: 11, gap: 5, marginTop: 8 },
+  sourceTitle: { color: '#646B66', fontSize: 12, fontWeight: '700' }, sourceText: { color: '#646B66', fontSize: 11, lineHeight: 16 },
 });

@@ -1,7 +1,7 @@
 import type { DefaultSchedulerCard } from 'ts-fsrs';
 
 export type SceneTag = 'konbini' | 'transit' | 'dining' | 'clinic' | 'daily_spoken' | 'admin' | 'katakana';
-export type RegisterType = '口语' | '店员礼貌' | '看板书面';
+export type RegisterType = '口语' | '店员礼貌' | '看板书面' | '待校对';
 export type CardMode = 'word' | 'context';
 
 export interface Word {
@@ -20,6 +20,17 @@ export interface Word {
   example_sentence: string;
   example_reading: string;
   example_meaning_zh: string;
+  is_candidate?: boolean;
+  example_source?: ExampleSource | null;
+}
+
+export interface ExampleSource {
+  license: 'CC BY 2.0 FR';
+  japanese_url: string;
+  japanese_author: string;
+  translation_url: string;
+  translation_author: string;
+  transcription_reviewer: string | null;
 }
 
 export type ReviewCard = DefaultSchedulerCard;

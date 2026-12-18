@@ -35,6 +35,6 @@ npx.cmd expo lint
 - 当前 30 条示例数据来自项目规范附录；示例中的日语读音、声调和用法仍需人工复核。
 - 离线候选脚本使用 [Tomoshi 开放数据 v2026-11-16](https://github.com/tomoshi-app/tomoshi-dict-data/releases/tag/v2026-11-16) 中的 `entries`、`zh_defs`、`freq_rank` 表，均为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。JMdict 数据 © [EDRDG](https://www.edrdg.org/edrdg/licence.html)，中文释义衍生内容 © Tomoshi (Y1Z)。本项目对其进行关键词筛选、字段转换和场景初步分类；相关衍生数据须保留上述署名和同协议共享。上游完整说明见其 [LICENSE](https://github.com/tomoshi-app/tomoshi-dict-data/blob/master/LICENSE.md) 与 [NOTICE](https://github.com/tomoshi-app/tomoshi-dict-data/blob/master/NOTICE.md)。
 - 可选例句候选来自 [Tatoeba](https://tatoeba.org/en/downloads) 周导出（CC BY 2.0 FR），脚本为每条例句记录日文和中文作者、句子链接及读音校对者。自动匹配的内容需要逐条校对，并在发布时提供逐句署名。详见 [scripts/README.md](scripts/README.md)。
-- `data/life_words.candidates.json` 是 1,629 条待审工作文件，不会被 App 加载；目前 332 条带日中例句建议，其中 77 条仍无例句读音。JMdict 衍生词条数据与 Tatoeba 例句分别遵循各自来源要求，详见 [data/README.md](data/README.md)。
+- App 当前保留 30 条种子词，并导入 1,629 条带“候选待校对”标记的公开词典候选；332 条带日中例句建议，其中 77 条仍无例句读音。JMdict 衍生词条数据与 Tatoeba 例句分别遵循各自来源要求，详见 [data/README.md](data/README.md)。
 
 截图和演示视频待手机验证后补充。

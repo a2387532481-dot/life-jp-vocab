@@ -23,7 +23,7 @@ python scripts/add_tatoeba_examples.py --candidates D:\data\life_words.candidate
 
 这些导出依据 [Tatoeba 下载页面](https://tatoeba.org/en/downloads)按 CC BY 2.0 FR 提供。脚本保留日文、中文各自的作者及句子链接，以及读音校对者，供逐句署名。精确字符串匹配不能保证词义一致或语境适合；中文也可能是繁体。**所有结果仍须人工核对**，并应保留或提供可访问的逐句署名清单。
 
-当前的待审结果位于 `data/life_words.candidates.json`，其中 1,629 条词有 332 条匹配到日中例句；255 条带有人工校对的平假名读音，其余 77 条保留读音空缺等待补充。这些数据不会被 App 加载。
+当前的待审结果位于 `data/life_words.candidates.json`，其中 1,629 条词有 332 条匹配到日中例句；255 条带有人工校对的平假名读音，其余 77 条保留读音空缺等待补充。这些内容已导入 App，并会标记“候选待校对”。
 
 ## 生成正式格式
 
@@ -34,3 +34,5 @@ python scripts/compile_life_words.py --reviewed data/life_words.candidates.json 
 ```
 
 脚本保留原有 30 条种子 ID，检查必填字段、重复 ID、语体和例句署名，默认要求至少 1,500 条已校对词；条件不足时不会写出正式词库。运行成功后，仍应检查结果，再将词库和署名清单接入 App。
+
+App 启动时根据 `src/data/vocabulary-version.ts` 中的 `APP_VOCABULARY_VERSION` 执行词库 upsert；词库变更时必须提高版本号。数据库迁移仅增加来源与候选标记列，既有 `review_cards` 不会清空。

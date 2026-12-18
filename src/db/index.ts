@@ -1,12 +1,14 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-import seedWords from '@/data/mock_life_words.json';
+import appWords from '@/data/life_words.json';
+import { APP_VOCABULARY_VERSION } from '@/data/vocabulary-version';
 import { DEFAULT_SETTINGS, type ReviewCard, type SceneTag, type Word } from '@/types';
 
 const wordFields = [
   'id', 'kanji', 'display_text', 'reading', 'pitch_accent', 'pos', 'meaning_zh',
   'jlpt_level', 'scene_tag', 'register', 'freq_rank', 'context_hint',
   'example_sentence', 'example_reading', 'example_meaning_zh',
+  'is_candidate', 'example_source',
 ] as const;
 
 export async function initializeDatabase(): Promise<SQLiteDatabase> {
@@ -18,7 +20,8 @@ export async function initializeDatabase(): Promise<SQLiteDatabase> {
       pitch_accent INTEGER, pos TEXT NOT NULL, meaning_zh TEXT NOT NULL, jlpt_level TEXT,
       scene_tag TEXT NOT NULL, register TEXT NOT NULL, freq_rank INTEGER,
       context_hint TEXT NOT NULL, example_sentence TEXT NOT NULL,
-      example_reading TEXT NOT NULL, example_meaning_zh TEXT NOT NULL
+      example_reading TEXT NOT NULL, example_meaning_zh TEXT NOT NULL,
+      is_candidate INTEGER NOT NULL DEFAULT 0, example_source TEXT
     );
     CREATE TABLE IF NOT EXISTS review_cards (
       word_id INTEGER PRIMARY KEY REFERENCES words(id),
@@ -31,14 +34,33 @@ export async function initializeDatabase(): Promise<SQLiteDatabase> {
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
 
+  // Migrate databases created by earlier builds without touching review progress.
+  const wordColumns = new Set((await db.getAllAsync<{ name: string }>('PRAGMA table_info(words)')).map((column) => column.name));
+  if (!wordColumns.has('is_candidate')) await db.execAsync('ALTER TABLE words ADD COLUMN is_candidate INTEGER NOT NULL DEFAULT 0');
+  if (!wordColumns.has('example_source')) await db.execAsync('ALTER TABLE words ADD COLUMN example_source TEXT');
+
+  const currentVocabulary = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM settings WHERE key = 'vocabulary_data_version'",
+  );
+  const needsVocabularyImport = currentVocabulary?.value !== APP_VOCABULARY_VERSION;
   const columns = wordFields.join(', ');
   const placeholders = wordFields.map(() => '?').join(', ');
   const updates = wordFields.filter((field) => field !== 'id').map((field) => `${field} = excluded.${field}`).join(', ');
   await db.withTransactionAsync(async () => {
-    for (const word of seedWords as Word[]) {
+    if (needsVocabularyImport) {
+      for (const word of appWords as Word[]) {
+        await db.runAsync(
+          `INSERT INTO words (${columns}) VALUES (${placeholders}) ON CONFLICT(id) DO UPDATE SET ${updates}`,
+          wordFields.map((field) => {
+            if (field === 'example_source') return word.example_source ? JSON.stringify(word.example_source) : null;
+            if (field === 'is_candidate') return word.is_candidate ? 1 : 0;
+            return word[field] ?? null;
+          }),
+        );
+      }
       await db.runAsync(
-        `INSERT INTO words (${columns}) VALUES (${placeholders}) ON CONFLICT(id) DO UPDATE SET ${updates}`,
-        wordFields.map((field) => word[field] ?? null),
+        "INSERT INTO settings (key, value) VALUES ('vocabulary_data_version', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        APP_VOCABULARY_VERSION,
       );
     }
     for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
@@ -70,7 +92,21 @@ export async function getSceneCounts(db: SQLiteDatabase, now = new Date()): Prom
 }
 
 export async function getFirstWord(db: SQLiteDatabase): Promise<Word | null> {
-  return db.getFirstAsync<Word>('SELECT * FROM words ORDER BY id LIMIT 1');
+  const row = await db.getFirstAsync<WordRow>('SELECT * FROM words ORDER BY id LIMIT 1');
+  return row ? wordFromRow(row) : null;
+}
+
+interface WordRow extends Omit<Word, 'is_candidate' | 'example_source'> {
+  is_candidate: number;
+  example_source: string | null;
+}
+
+function wordFromRow(row: WordRow): Word {
+  return {
+    ...row,
+    is_candidate: row.is_candidate === 1,
+    example_source: row.example_source ? JSON.parse(row.example_source) : null,
+  };
 }
 
 interface ReviewRow {
@@ -120,7 +156,10 @@ export async function saveReviewCard(db: SQLiteDatabase, wordId: number, card: R
 }
 
 export async function getSettings(db: SQLiteDatabase) {
-  const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings');
+  const keys = Object.keys(DEFAULT_SETTINGS);
+  const rows = await db.getAllAsync<{ key: string; value: string }>(
+    `SELECT key, value FROM settings WHERE key IN (${keys.map(() => '?').join(', ')})`, keys,
+  );
   return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((row) => [row.key, row.value])) };
 }
 
@@ -138,19 +177,19 @@ export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date())
 export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<Word[]> {
   const remaining = await getRemainingNewCount(db, now);
   const sceneFilter = scene ?? null;
-  const due = await db.getAllAsync<Word>(`
+  const dueRows = await db.getAllAsync<WordRow>(`
     SELECT w.* FROM words w JOIN review_cards c ON c.word_id = w.id
     WHERE c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due <= ?
       AND (? IS NULL OR w.scene_tag = ?)
     ORDER BY c.due ASC, w.id ASC
   `, now.getTime(), sceneFilter, sceneFilter);
-  const fresh = await db.getAllAsync<Word>(`
+  const freshRows = await db.getAllAsync<WordRow>(`
     SELECT w.* FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
     WHERE (c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL))
       AND (? IS NULL OR w.scene_tag = ?)
     ORDER BY w.freq_rank IS NULL, w.freq_rank ASC, w.id ASC LIMIT ?
   `, sceneFilter, sceneFilter, remaining);
-  return [...due, ...fresh];
+  return [...dueRows, ...freshRows].map(wordFromRow);
 }
 
 export async function setArchived(db: SQLiteDatabase, wordId: number, archived: boolean, card: ReviewCard): Promise<void> {

@@ -7,6 +7,24 @@ const { DatabaseSync } = require('node:sqlite');
 const ts = require('typescript');
 
 const native = new DatabaseSync(':memory:');
+// Simulate the schema from the earlier test build before candidate metadata columns existed.
+native.exec(`
+  CREATE TABLE words (
+    id INTEGER PRIMARY KEY, kanji TEXT, display_text TEXT, reading TEXT NOT NULL,
+    pitch_accent INTEGER, pos TEXT NOT NULL, meaning_zh TEXT NOT NULL, jlpt_level TEXT,
+    scene_tag TEXT NOT NULL, register TEXT NOT NULL, freq_rank INTEGER,
+    context_hint TEXT NOT NULL, example_sentence TEXT NOT NULL,
+    example_reading TEXT NOT NULL, example_meaning_zh TEXT NOT NULL
+  );
+  CREATE TABLE review_cards (
+    word_id INTEGER PRIMARY KEY REFERENCES words(id), card_id TEXT NOT NULL, due INTEGER NOT NULL,
+    last_review INTEGER, stability REAL NOT NULL, stability_fast REAL NOT NULL, difficulty REAL NOT NULL,
+    state INTEGER NOT NULL, schedule_status TEXT NOT NULL, scheduled_days REAL NOT NULL,
+    learning_step INTEGER NOT NULL, reps INTEGER NOT NULL, lapses INTEGER NOT NULL,
+    is_archived INTEGER NOT NULL DEFAULT 0, first_studied_at INTEGER
+  );
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`);
 const params = (args) => args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
 const db = {
   execAsync: async (sql) => native.exec(sql),
@@ -47,20 +65,28 @@ async function main() {
   const backup = load('src/db/backup.ts');
   const fsrs = load('src/fsrs/index.ts');
   await data.initializeDatabase();
+  assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words').get().count, 1659);
+  assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words WHERE is_candidate = 1').get().count, 1629);
+  assert.ok(native.prepare("SELECT 1 FROM pragma_table_info('words') WHERE name='example_source'").get());
+  assert.equal(native.prepare("SELECT value FROM settings WHERE key='vocabulary_data_version'").get().value, '2');
   const now = new Date('2026-12-18T12:00:00');
   const queue = await data.getStudyQueue(db, undefined, now);
   assert.equal(queue.length, 20);
-  assert.equal(queue[0].id, 5002);
-  assert.equal((await data.getStudyQueue(db, 'clinic', now)).length, 6);
-  const initial = await fsrs.newCard(5002, now);
-  await data.setArchived(db, 5002, true, initial);
+  assert.ok(queue.every((word, i) => i === 0 || (queue[i - 1].freq_rank ?? Infinity) <= (word.freq_rank ?? Infinity)));
+  const clinicQueue = await data.getStudyQueue(db, 'clinic', now);
+  assert.ok(clinicQueue.length <= 20 && clinicQueue.every((word) => word.scene_tag === 'clinic'));
+  const candidate = queue.find((word) => word.is_candidate);
+  assert.ok(candidate, 'high-frequency candidates should be available in the new-word queue');
+  const candidateId = candidate.id;
+  const initial = await fsrs.newCard(candidateId, now);
+  await data.setArchived(db, candidateId, true, initial);
   assert.equal(await data.getRemainingNewCount(db, now), 20);
-  assert.ok(!(await data.getStudyQueue(db, undefined, now)).some((word) => word.id === 5002));
-  await data.setArchived(db, 5002, false, initial);
+  assert.ok(!(await data.getStudyQueue(db, undefined, now)).some((word) => word.id === candidateId));
+  await data.setArchived(db, candidateId, false, initial);
   const reviewed = await fsrs.reviewCard(initial, 1, now);
-  await data.saveReviewCard(db, 5002, reviewed, now);
+  await data.saveReviewCard(db, candidateId, reviewed, now);
   assert.equal(await data.getRemainingNewCount(db, now), 19);
-  assert.equal((await data.getStudyQueue(db, undefined, new Date(reviewed.dueAt.getTime() + 1)))[0].id, 5002);
+  assert.equal((await data.getStudyQueue(db, undefined, new Date(reviewed.dueAt.getTime() + 1)))[0].id, candidateId);
   await data.setArchived(db, 1002, true, await fsrs.newCard(1002, now));
   await data.setSetting(db, 'daily_new_limit', '8');
 
@@ -83,9 +109,11 @@ async function main() {
   for (const sample of invalid) await assert.rejects(() => backup.parseBackup(sample, db));
   await assert.rejects(() => backup.restoreBackup(db, { ...parsed, review_cards: [...parsed.review_cards, parsed.review_cards[0]] }));
   assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
+  native.prepare("UPDATE words SET meaning_zh = '本地编辑保留' WHERE id = 1001").run();
   await data.initializeDatabase();
   assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
-  console.log('Queue, archive, backup validation, restoration, rollback and reimport checks passed.');
+  assert.equal(native.prepare('SELECT meaning_zh FROM words WHERE id = 1001').get().meaning_zh, '本地编辑保留');
+  console.log('Vocabulary migration/import, review preservation, one-time versioned upsert, queue, archive and backup checks passed.');
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });

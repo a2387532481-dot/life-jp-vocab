@@ -84,7 +84,11 @@ export default function SettingsScreen() {
       <Text style={styles.muted}>建议定期导出备份，卸载 App 前尤其重要。</Text>
     </View>
     <Text style={styles.heading}>关于与开源</Text>
-    <View style={styles.card}><Text style={styles.text}>App 源代码：MIT 协议</Text><Text style={styles.muted}>当前为项目内置示例词库。后续接入的词库将单独列出来源及适用协议。</Text></View>
+    <View style={styles.card}>
+      <Text style={styles.text}>App 源代码：MIT 协议</Text>
+      <Text style={styles.muted}>内置 30 条种子词和 1,629 条公开词典候选。候选词已标记“候选待校对”，场景、词义、语体和例句需要逐条核验。</Text>
+      <Text style={styles.muted}>候选词及中文释义源自 JMdict/Tomoshi（CC BY-SA 4.0）；部分例句来自 Tatoeba（CC BY 2.0 FR）。作者与来源链接显示在相应词卡背面。</Text>
+    </View>
   </ScrollView></SafeAreaView>;
 }
 

@@ -34,6 +34,7 @@ export default function HomeScreen() {
         {error ? <Text style={styles.error}>加载失败：{error}</Text> : null}
         <View style={styles.summary}>
           <Text style={styles.label}>今日学习</Text>
+          <Text style={styles.muted}>词库已扩充；带“候选待校对”标记的词条尚未人工核验。</Text>
           <View style={styles.row}>
             <View><Text style={styles.number}>{counts.reduce((n, item) => n + item.due, 0)}</Text><Text style={styles.muted}>待复习</Text></View>
             <View><Text style={styles.number}>{remaining}</Text><Text style={styles.muted}>剩余新词额度</Text></View>
