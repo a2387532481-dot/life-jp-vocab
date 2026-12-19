@@ -2,5 +2,479 @@
   "1382060": {
     "meaning_zh": "税后；扣除税款后的（收入、利润等）",
     "context_hint": "「税引き」读作ぜいびき，常用于扣税后的收入或利润；商品不含消费税的标价更常见「税抜（ぜいぬき）」或「税別」。"
+  },
+  "1260070": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "看法；观点；看待或理解事物的方式",
+    "context_hint": "表达观点或询问读法时使用；「地図の見方」指看地图的方法，词本身不限于交通。"
+  },
+  "1264540": {
+    "meaning_zh": "语言；词语；话语",
+    "context_hint": "交流时谈论说法和措辞；「日本語の言葉」指日语词语，「優しい言葉」指温柔的话。"
+  },
+  "1226630": {
+    "meaning_zh": "客人；顾客；乘客",
+    "context_hint": "购物和服务场景中常指顾客；店员通常用更礼貌的「お客様」。"
+  },
+  "1347310": {
+    "meaning_zh": "商品；货品",
+    "context_hint": "商品标签和店内说明常见；「新商品」是新品，「限定商品」是限定商品。"
+  },
+  "1587040": {
+    "meaning_zh": "说；讲；称作",
+    "context_hint": "表达所说的话或名称；「もう一度言ってください」用于请对方再说一次。"
+  },
+  "1591430": {
+    "meaning_zh": "心情；感受；感觉",
+    "context_hint": "「気持ちがいい」表示感觉舒服，「気持ちが悪い」可表示不舒服或恶心。"
+  },
+  "1600900": {
+    "meaning_zh": "谈话；话题；事情",
+    "context_hint": "「話があります」表示有事想谈，「何の話ですか」用于询问正在谈什么。"
+  },
+  "1266440": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "叫；呼唤；邀请；称呼",
+    "context_hint": "叫人或请人过来时使用；「店員を呼ぶ」是叫店员，「タクシーを呼ぶ」是叫出租车。"
+  },
+  "1387990": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "老师；对医生、律师等的敬称",
+    "context_hint": "学校里称呼老师，也用于称呼医生和律师；词义由对方的职业决定。"
+  },
+  "1461110": {
+    "scene_tag": "admin",
+    "meaning_zh": "难民；流离失所者",
+    "context_hint": "移民和行政报道中的用语；「難民認定」指难民身份认定，不是购物用语。"
+  },
+  "1559900": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "联系；联络；通知；接驳",
+    "context_hint": "「連絡してください」用于请对方联系自己；交通中的接驳只是其中一种用法。"
+  },
+  "1339220": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "出场；参赛；参加演出",
+    "context_hint": "常用于比赛和演出，如「大会に出場する」；出车站通常说「駅を出る」。"
+  },
+  "1351640": {
+    "scene_tag": "admin",
+    "meaning_zh": "证言；作证",
+    "context_hint": "法律和调查中的用语，如「裁判で証言する」；不等同于普通聊天。"
+  },
+  "1454510": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "擅长；拿手；得意；常客",
+    "context_hint": "「数学が得意です」表示擅长数学；「お得意様」才是商家对老顾客的常见称呼。"
+  },
+  "1497960": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "输；失败；减价",
+    "context_hint": "比赛中表示输；购物中相关动词「負ける」也可表示让价，如「少し負けてください」。"
+  },
+  "1535370": {
+    "meaning_zh": "眼球；亮点；促销主打商品",
+    "context_hint": "超市广告中的「目玉商品」指吸引顾客的主打或特价商品；本义是眼球。",
+    "example_sentence": ""
+  },
+  "1465410": {
+    "meaning_zh": "进入；到场人数；装有；含有",
+    "context_hint": "包装上的「三個入り」表示内装三个；与动词「入る」的活用形式需要区分。",
+    "example_sentence": ""
+  },
+  "1164510": {
+    "meaning_zh": "究竟；到底（加强疑问语气）",
+    "context_hint": "如「一体どうしたんですか」表示到底怎么了；本卡聚焦疑问句中的副词用法。",
+    "example_sentence": ""
+  },
+  "1610080": {
+    "meaning_zh": "沿着……的地方；沿线（接尾词）",
+    "context_hint": "接在地点后，如「川沿い（かわぞい）」「線路沿い（せんろぞい）」；与动词「沿う」的「沿い（そい）」不同。",
+    "example_sentence": ""
+  },
+  "1515530": {
+    "meaning_zh": "菜刀；厨房用刀",
+    "context_hint": "做饭和购买厨具时使用；「包丁で切る」表示用菜刀切。",
+    "example_sentence": ""
+  },
+  "1182720": {
+    "scene_tag": "dining",
+    "meaning_zh": "小吃摊；流动摊位；摊车",
+    "context_hint": "祭典或路边卖食物的摊位，如「ラーメンの屋台」。"
+  },
+  "1433180": {
+    "meaning_zh": "通行；通过",
+    "context_hint": "道路标识中的「通行止め」表示禁止通行，「一方通行」表示单行。",
+    "example_sentence": ""
+  },
+  "1584820": {
+    "meaning_zh": "夜间出行；夜行列车",
+    "context_hint": "读作やこう，常见于「夜行バス」「夜行列車」；「夜、行われる」不是这个词。",
+    "example_sentence": ""
+  },
+  "1389000": {
+    "meaning_zh": "切丝；细丝状的食材",
+    "context_hint": "料理用语，读作せんぎり，如「キャベツの千切り」；与「千切る（ちぎる，撕碎）」不同。",
+    "example_sentence": ""
+  },
+  "1005340": {
+    "meaning_zh": "……先生；……女士（接在人名等后表示敬称）",
+    "context_hint": "通常接在人名后，如「田中さん」；「たくさん」里的「さん」不是敬称后缀。",
+    "example_sentence": ""
+  },
+  "1049330": {
+    "meaning_zh": "可乐",
+    "context_hint": "便利店饮料区和点单时使用；与「コーラン（古兰经）」是不同的词。",
+    "example_sentence": ""
+  },
+  "1076980": {
+    "scene_tag": "katakana",
+    "meaning_zh": "下降；倒下；病倒",
+    "context_hint": "「風邪でダウンする」表示因感冒病倒；不能把「ダウンロード」当作这一用法的例句。",
+    "example_sentence": ""
+  },
+  "1088450": {
+    "scene_tag": "katakana",
+    "meaning_zh": "干燥的；干脆冷静的；干型的（酒）",
+    "context_hint": "用于干燥、处事态度或酒的口感；与「ドライブ（驾车兜风）」不同。",
+    "example_sentence": ""
+  },
+  "1139180": {
+    "meaning_zh": "拥挤；高峰时段",
+    "context_hint": "「通勤ラッシュ」指通勤高峰；「クラッシュ」表示碰撞或系统崩溃，是另一个词。",
+    "example_sentence": ""
+  },
+  "1202460": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "开阔；变得开朗或繁荣",
+    "context_hint": "本卡读作ひらける，如「視界が開ける」；开门的「開ける」读あける，不能混用。",
+    "example_sentence": ""
+  },
+  "1416050": {
+    "meaning_zh": "轻烤后切片的鱼肉；剁碎的肉或鱼肉",
+    "context_hint": "料理中常写作「たたき」，如「かつおのたたき」；不是动词「叩きつける」的用法。",
+    "example_sentence": ""
+  },
+  "1432920": {
+    "meaning_zh": "街道；道路；通行",
+    "context_hint": "本卡的「通り」读とおり，常指街道；「時刻通り（じこくどおり）」表示按时，是另一种用法。",
+    "example_sentence": ""
+  },
+  "1495750": {
+    "scene_tag": "dining",
+    "meaning_zh": "账单；赊账；挂账",
+    "context_hint": "餐饮中「つけで払う」指记账后付；「口付け（くちづけ，亲吻）」不是这个词。",
+    "example_sentence": ""
+  },
+  "2855660": {
+    "meaning_zh": "列车运行图；班次安排；时刻表",
+    "context_hint": "交通广播中的「ダイヤの乱れ」表示班次运行紊乱；本卡不是钻石的「ダイヤ」。",
+    "example_sentence": ""
+  },
+  "1379440": {
+    "meaning_zh": "生鲜食品；易腐食品",
+    "context_hint": "食品标签中读なまもの；「生物学」中的「生物」读せいぶつ，意思是生物。",
+    "example_sentence": ""
+  },
+  "1036360": {
+    "meaning_zh": "购物车；手推车",
+    "context_hint": "超市中常指购物手推车；「スカート（裙子）」里的相同字符不属于这个词。",
+    "example_sentence": ""
+  },
+  "1074330": {
+    "meaning_zh": "特卖；降价促销",
+    "context_hint": "店头「セール中」表示正在促销；「セールスポイント」指卖点，不能当作降价的例句。",
+    "example_sentence": ""
+  },
+  "1074340": {
+    "meaning_zh": "销售；推销；销售人员",
+    "context_hint": "常见于「セールス担当（销售负责人）」；店头特卖更常用「セール」。",
+    "example_sentence": ""
+  },
+  "1083270": {
+    "scene_tag": "katakana",
+    "meaning_zh": "甲板；露台；车厢连接处的平台",
+    "context_hint": "船上、建筑和列车中的平台空间；「ビデオデッキ」中的设备含义应另行区分。",
+    "example_sentence": ""
+  },
+  "1101440": {
+    "meaning_zh": "通行证；票证；通过；略过",
+    "context_hint": "出行时可指通行票；「パスワード（密码）」不能作为票证义的例句。",
+    "example_sentence": ""
+  },
+  "1113200": {
+    "meaning_zh": "法式圆面包",
+    "context_hint": "面包店的品名；与地名「カブール（喀布尔）」无关。",
+    "example_sentence": ""
+  },
+  "1113780": {
+    "meaning_zh": "黑色；不加奶或糖的黑咖啡",
+    "context_hint": "点咖啡时「ブラックで」表示不加奶和糖；本卡聚焦餐饮用法。",
+    "example_sentence": ""
+  },
+  "1114250": {
+    "scene_tag": "katakana",
+    "meaning_zh": "桥；桥梁；舰桥",
+    "context_hint": "外来语中的桥或连接部分；地名「ケンブリッジ（剑桥）」不是独立使用的例句。",
+    "example_sentence": ""
+  },
+  "1144510": {
+    "meaning_zh": "半熟的（肉）；稀有的",
+    "context_hint": "点牛排时可表示偏生的熟度；「アンドレア」等人名中的字符不是用例。",
+    "example_sentence": ""
+  },
+  "1145130": {
+    "meaning_zh": "收银台；收银机；结账处",
+    "context_hint": "「レジ袋」指收银处购物袋；「クレジットカード」里的「レジ」不是这个词。",
+    "example_sentence": ""
+  },
+  "1145265": {
+    "scene_tag": "katakana",
+    "meaning_zh": "回复；回帖",
+    "context_hint": "网络交流中是「レスポンス」的简称；「ストレス（压力）」中的相同字符不是用例。",
+    "example_sentence": ""
+  },
+  "1146580": {
+    "scene_tag": "katakana",
+    "meaning_zh": "道路；路",
+    "context_hint": "来自英语 road；与「ダウンロード」中的 load 不是同一词义。",
+    "example_sentence": ""
+  },
+  "1524880": {
+    "scene_tag": "dining",
+    "meaning_zh": "金枪鱼；鲔鱼",
+    "context_hint": "寿司店和鱼类菜单常见，通常写作「マグロ」；本卡聚焦食材义。"
+  },
+  "1550450": {
+    "scene_tag": "konbini",
+    "meaning_zh": "里布；衬里",
+    "context_hint": "服装标签和买衣服时使用，指衣物内侧的布料。"
+  },
+  "1288060": {
+    "scene_tag": "daily_spoken",
+    "meaning_zh": "黑猫",
+    "context_hint": "普通动物名称，读くろねこ；本词本身不表示快递或邮寄手续。"
+  },
+  "1276680": {
+    "scene_tag": "dining",
+    "meaning_zh": "口感；入口的感觉",
+    "context_hint": "评价食物或饮料的口感，如「口当たりがいい」表示入口柔和、口感好。"
+  },
+  "1557500": {
+    "scene_tag": "admin",
+    "meaning_zh": "礼金；租房时向房东支付的谢礼",
+    "context_hint": "日本租房条件中的「礼金」一般不退还；与押金「敷金」区分。"
+  },
+  "1733160": {
+    "scene_tag": "admin",
+    "meaning_zh": "书面检讨；事故或失误的说明书",
+    "context_hint": "工作中说明失误经过并表达反省的书面文件，不是日常口头道歉。"
+  },
+  "1631210": {
+    "scene_tag": "admin",
+    "meaning_zh": "口头辩论；法庭言词辩论",
+    "context_hint": "诉讼程序用语，不是普通会话或日常争论。"
+  },
+  "1604690": {
+    "scene_tag": "clinic",
+    "meaning_zh": "探病；慰问；慰问礼物",
+    "context_hint": "「お見舞いに行く」常表示去探病；也可用于慰问遭遇灾害的人。"
+  },
+  "1259990": {
+    "scene_tag": "clinic",
+    "meaning_zh": "探望；慰问；遭到袭击或打击",
+    "context_hint": "「入院中の友人を見舞う」指探望住院的朋友；灾难义常见于被动形式「見舞われる」。"
+  },
+  "1036400": {
+    "scene_tag": "konbini",
+    "meaning_zh": "卡片；银行卡；会员卡",
+    "context_hint": "结账时「カードは使えますか」用于询问能否刷卡；具体卡种由上下文决定。"
+  },
+  "1038050": {
+    "scene_tag": "dining",
+    "meaning_zh": "咖啡馆；咖啡店",
+    "context_hint": "找店休息或约人喝咖啡时使用，如「カフェで待ち合わせる」。"
+  },
+  "1047470": {
+    "scene_tag": "dining",
+    "meaning_zh": "美食；美食家",
+    "context_hint": "餐厅介绍和美食推荐中常见；「ご当地グルメ」指当地特色美食。"
+  },
+  "1048860": {
+    "scene_tag": "dining",
+    "meaning_zh": "杯垫",
+    "context_hint": "餐饮场景中指放在杯子下方的垫子；游乐设施义通常见于「ジェットコースター」。"
+  },
+  "1096970": {
+    "scene_tag": "dining",
+    "meaning_zh": "酒吧；吧台",
+    "context_hint": "饮酒场所或供应酒水的柜台；「バーで飲む」表示在酒吧喝酒。"
+  },
+  "1108150": {
+    "scene_tag": "dining",
+    "meaning_zh": "快餐；快餐食品",
+    "context_hint": "汉堡等可以快速提供的餐食；「ファストフード店」指快餐店。"
+  },
+  "1059590": {
+    "scene_tag": "dining",
+    "meaning_zh": "海鲜；海产品",
+    "context_hint": "菜单上常见，如「シーフードパスタ」表示海鲜意面。"
+  },
+  "1100310": {
+    "scene_tag": "transit",
+    "context_hint": "汽车的保险杠，来自英语 bumper；不是行政手续或保险合同。"
+  },
+  "1014340": {
+    "scene_tag": "katakana",
+    "meaning_zh": "偶像；偶像艺人",
+    "context_hint": "娱乐和日常聊天中的外来语；通常指受欢迎的偶像歌手或团体成员。"
+  },
+  "1028990": {
+    "scene_tag": "katakana",
+    "meaning_zh": "礼仪；礼节；公共场合的规矩",
+    "context_hint": "「咳エチケット」指咳嗽礼仪，常见于公共卫生提示。"
+  },
+  "1037960": {
+    "scene_tag": "katakana",
+    "meaning_zh": "罩；套；封面；覆盖",
+    "context_hint": "购买日用品时可指保护套或外罩，如「ブックカバー（书套）」。"
+  },
+  "1055000": {
+    "scene_tag": "katakana",
+    "meaning_zh": "服务；免费提供；优惠",
+    "context_hint": "店员说「サービスです」时可能表示免费赠送；其他场合通常指服务。"
+  },
+  "1115900": {
+    "scene_tag": "katakana",
+    "meaning_zh": "计划；方案；套餐",
+    "context_hint": "手机资费、旅游和住宿中常见，如「料金プラン（资费方案）」。"
+  },
+  "1122130": {
+    "scene_tag": "katakana",
+    "meaning_zh": "大厅；礼堂；会堂；餐厅就餐区",
+    "context_hint": "公共建筑或活动场地中的大厅；餐饮招聘中的「ホール」常指前厅服务。"
+  },
+  "1129040": {
+    "scene_tag": "katakana",
+    "meaning_zh": "经理；管理人员；经纪人",
+    "context_hint": "工作和服务场所中的职位名称，不专指行政机关人员。"
+  },
+  "1129240": {
+    "scene_tag": "katakana",
+    "meaning_zh": "妈妈；妈妈式称呼的女店主",
+    "context_hint": "家庭中常表示妈妈；酒吧等场所也可用来称呼女老板。"
+  },
+  "1132190": {
+    "scene_tag": "katakana",
+    "meaning_zh": "气氛；情调；心境",
+    "context_hint": "谈论场所或现场的氛围，如「ムードがある」表示有情调。"
+  },
+  "2159690": {
+    "scene_tag": "katakana",
+    "meaning_zh": "垃圾邮件；午餐肉罐头",
+    "context_hint": "网络服务中的「スパムメール」是垃圾邮件；食品语境中可指午餐肉。"
+  },
+  "2869280": {
+    "scene_tag": "katakana",
+    "meaning_zh": "制品；……件（如软件、硬件中的构词成分）",
+    "context_hint": "常作为外来语的组成部分，如「ソフトウェア（软件）」「ハードウェア（硬件）」。"
+  },
+  "1015230": {
+    "scene_tag": "katakana",
+    "meaning_zh": "访问；接入；前往某地的交通方式",
+    "context_hint": "网站中指访问，店铺页面的「アクセス」通常介绍到达路线。"
+  },
+  "1017240": {
+    "scene_tag": "katakana",
+    "meaning_zh": "地址；电子邮箱地址",
+    "context_hint": "「メールアドレス」指邮箱地址；填写住址时更常见「住所」。"
+  },
+  "1018210": {
+    "scene_tag": "katakana",
+    "meaning_zh": "应用程序；应用；申请",
+    "context_hint": "手机和电脑上常指应用程序，日常多简称「アプリ」；具体含义取决于上下文。"
+  },
+  "1041980": {
+    "scene_tag": "katakana",
+    "meaning_zh": "职业经历；职业生涯",
+    "context_hint": "求职和工作中谈论职业经历，如「キャリアアップ（职业发展）」。"
+  },
+  "1048000": {
+    "scene_tag": "katakana",
+    "meaning_zh": "电缆；线缆；缆绳",
+    "context_hint": "购买充电和连接配件时常见，如「充電ケーブル（充电线）」。"
+  },
+  "1058760": {
+    "scene_tag": "katakana",
+    "meaning_zh": "样品；样本；示例",
+    "context_hint": "商店里可指试用装；说明文档和电脑程序中也可指示例。"
+  },
+  "1070550": {
+    "scene_tag": "katakana",
+    "meaning_zh": "台阶；踏板；步骤；舞步",
+    "context_hint": "说明书中「ステップ」常指操作步骤；乘车时也可指踏板。"
+  },
+  "1073430": {
+    "scene_tag": "katakana",
+    "meaning_zh": "地点；场所；斑点",
+    "context_hint": "旅游介绍中的「観光スポット」是观光景点；「Wi-Fiスポット」是无线网络热点。"
+  },
+  "1074580": {
+    "scene_tag": "katakana",
+    "meaning_zh": "会议场次；会话；即兴合奏",
+    "context_hint": "会议、网络服务和音乐中的用语；网络「セッション」不等于日常聊天。"
+  },
+  "1079990": {
+    "scene_tag": "katakana",
+    "meaning_zh": "租户；承租商铺",
+    "context_hint": "商业楼宇和购物中心中常指承租经营的商铺。"
+  },
+  "1081290": {
+    "scene_tag": "katakana",
+    "meaning_zh": "数据库；资料库",
+    "context_hint": "指集中储存数据的系统；其中「バンク」不表示办理存取款的银行。"
+  },
+  "1083890": {
+    "scene_tag": "katakana",
+    "meaning_zh": "押金；保证金；存款",
+    "context_hint": "住宿、租赁和储值卡服务中可指可退还的押金，具体退款条件以服务规定为准。"
+  },
+  "1103990": {
+    "scene_tag": "katakana",
+    "context_hint": "电器中的保险丝；「ヒューズが飛ぶ」表示保险丝熔断，不是保险业务。"
+  },
+  "1132460": {
+    "scene_tag": "katakana",
+    "meaning_zh": "化妆；妆容",
+    "context_hint": "美容和日常打扮中的用语，如「メイクを落とす（卸妆）」。"
+  },
+  "1137950": {
+    "scene_tag": "katakana",
+    "meaning_zh": "灯；灯光；轻便的；清淡的",
+    "context_hint": "「ライトをつける」表示开灯；也可表示轻、浅淡，需结合后面的名词判断。"
+  },
+  "1140880": {
+    "scene_tag": "katakana",
+    "meaning_zh": "反应；回应",
+    "context_hint": "聊天中常指对方的表情或反应，如「リアクションが大きい」。"
+  },
+  "1143680": {
+    "scene_tag": "katakana",
+    "meaning_zh": "路线；路径；渠道",
+    "context_hint": "导航中的「ルート検索」是路线搜索；商业中也可指销售或流通渠道。"
+  },
+  "1142450": {
+    "meaning_zh": "回头客；常客；中继器",
+    "context_hint": "商家说「リピーター」时通常指再次光顾的客人；通信设备中也可指中继器。"
+  },
+  "2080720": {
+    "pos": "助数词（待校对）",
+    "meaning_zh": "辆；节（列车车厢的计数单位）",
+    "context_hint": "本卡聚焦列车编组的计数用法，如「八両編成（はちりょうへんせい）」指八节车厢编组。"
+  },
+  "2846323": {
+    "scene_tag": "katakana",
+    "meaning_zh": "摇滚乐；岩石；加冰饮用（酒）",
+    "context_hint": "音乐中常指摇滚乐；点酒时「ロックで」表示直接加冰、不兑水。"
   }
 }

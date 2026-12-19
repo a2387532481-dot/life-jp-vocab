@@ -10,32 +10,79 @@ FIELDS = (
     'example_sentence', 'example_reading', 'example_meaning_zh',
     'is_candidate', 'example_source',
 )
-OVERRIDABLE_FIELDS = {'display_text', 'reading', 'meaning_zh', 'context_hint'}
+OVERRIDABLE_FIELDS = {
+    'display_text', 'reading', 'meaning_zh', 'context_hint', 'scene_tag', 'pos',
+    'example_sentence',
+}
+SCENES = {'konbini', 'transit', 'dining', 'clinic', 'daily_spoken', 'admin', 'katakana'}
 
 
 def local_pos(value):
     low = value.lower()
-    if 'noun' in low:
-        return '名词（待校对）'
-    if 'verb' in low:
-        return '动词（待校对）'
-    if 'adjective' in low:
-        return '形容词（待校对）'
-    if 'adverb' in low:
-        return '副词（待校对）'
-    if 'interjection' in low:
-        return '感叹词（待校对）'
-    if 'particle' in low:
-        return '助词（待校对）'
-    if 'conjunction' in low:
-        return '接续词（待校对）'
+    labels = []
     if 'expression' in low or 'phrase' in low:
-        return '表达（待校对）'
+        labels.append('表达')
+    if 'adjectival nouns' in low:
+        labels.append('な形容词')
+    if 'adjective (keiyoushi)' in low:
+        labels.append('い形容词')
+    if 'adverb' in low:
+        labels.append('副词')
+    if 'noun (common)' in low or 'nouns which may take' in low:
+        labels.append('名词')
+    if 'suru' in low:
+        labels.append('する动词')
+    elif 'zuru verb' in low:
+        labels.append('动词')
+    elif 'ichidan verb' in low:
+        labels.append('一段动词')
+    elif 'godan verb' in low:
+        labels.append('五段动词')
+    elif 'transitive verb' in low:
+        labels.append('动词')
+    if 'interjection' in low:
+        labels.append('感叹词')
+    # Usage notes mention particles without classifying the word as one.
+    if any(tag.strip() == 'particle' for tag in low.split(',')):
+        labels.append('助词')
+    if 'counter' in low:
+        labels.append('助数词')
+    if 'conjunction' in low:
+        labels.append('接续词')
     if 'suffix' in low:
-        return '接尾词（待校对）'
+        labels.append('接尾词')
     if 'prefix' in low:
-        return '接头词（待校对）'
-    return '词性待校对'
+        labels.append('接头词')
+    if 'acting prenominally' in low:
+        labels.append('连体修饰语')
+    return '・'.join(labels) + '（待校对）' if labels else '词性待校对'
+
+
+def apply_overrides(words, overrides):
+    by_id = {word['id']: word for word in words}
+    for raw_id, values in overrides.items():
+        try:
+            word_id = int(raw_id)
+        except (TypeError, ValueError) as error:
+            raise ValueError(f'invalid vocabulary override ID {raw_id}') from error
+        if word_id not in by_id:
+            raise ValueError(f'vocabulary override references missing word {word_id}')
+        if not isinstance(values, dict) or not values or set(values) - OVERRIDABLE_FIELDS:
+            raise ValueError(f'invalid vocabulary override fields for {word_id}')
+        for field, value in values.items():
+            if field == 'example_sentence':
+                # Only suppress unsuitable matches here. Replacing an example
+                # would also require new attribution and a translation.
+                if value != '':
+                    raise ValueError(f'example override can only suppress an example for {word_id}')
+            elif not isinstance(value, str) or not value.strip():
+                raise ValueError(f'vocabulary overrides must be non-empty strings for {word_id}')
+        if 'scene_tag' in values and values['scene_tag'] not in SCENES:
+            raise ValueError(f'invalid vocabulary override scene for {word_id}')
+        word = by_id[word_id]
+        word.update(values)
+        if values.get('example_sentence') == '':
+            word.update(example_reading='', example_meaning_zh='', example_source=None)
 
 
 def main():
@@ -84,25 +131,14 @@ def main():
         ids.add(word_id)
     if len(words) != len(seeds) + len(candidates):
         raise ValueError('not all words were imported')
-    by_id = {word['id']: word for word in words}
-    for raw_id, values in overrides.items():
-        try:
-            word_id = int(raw_id)
-        except (TypeError, ValueError) as error:
-            raise ValueError(f'invalid vocabulary override ID {raw_id}') from error
-        if word_id not in by_id:
-            raise ValueError(f'vocabulary override references missing word {word_id}')
-        if not isinstance(values, dict) or not values or set(values) - OVERRIDABLE_FIELDS:
-            raise ValueError(f'invalid vocabulary override fields for {word_id}')
-        if any(not isinstance(value, str) or not value.strip() for value in values.values()):
-            raise ValueError(f'vocabulary overrides must be non-empty strings for {word_id}')
-        by_id[word_id].update(values)
+    apply_overrides(words, overrides)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(words, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     examples = sum(bool(w['example_sentence']) for w in words)
+    attributed_examples = sum(bool(w['example_sentence']) and bool(w['example_source']) for w in words)
     checked_readings = sum(bool(w['example_reading']) for w in words if w['example_sentence'])
-    print(f'Built {len(words)} in-app words: {len(seeds)} reviewed seeds + {len(candidates)} candidates; {examples} attributed examples ({checked_readings} with readings).')
+    print(f'Built {len(words)} in-app words: {len(seeds)} seeds + {len(candidates)} candidates; {examples} examples ({attributed_examples} attributed, {checked_readings} with readings).')
 
 
 if __name__ == '__main__':

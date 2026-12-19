@@ -1,11 +1,13 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenHeader } from '@/components/screen-header';
+import { contentWidth } from '@/constants/app-theme';
 import { getSceneCounts, getSettings, restoreAllArchived, setSetting } from '@/db';
 import { createBackup, parseBackup, restoreBackup } from '@/db/backup';
 import { useDatabase } from '@/db/context';
@@ -66,8 +68,7 @@ export default function SettingsScreen() {
   }
 
   return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.content}>
-    <Pressable onPress={() => router.back()}><Text style={styles.link}>‹ 返回首页</Text></Pressable>
-    <Text style={styles.title}>设置</Text>
+    <ScreenHeader title="设置" />
     <Text style={styles.heading}>学习偏好</Text>
     <View style={styles.card}>
       <View style={styles.row}><Text style={styles.text}>新词不限量</Text><Switch value={settings.daily_new_limit === 'unlimited'} onValueChange={(value) => update('daily_new_limit', value ? 'unlimited' : DEFAULT_SETTINGS.daily_new_limit)} /></View>
@@ -95,12 +96,12 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F6F2' }, content: { padding: 22, gap: 16, paddingBottom: 40 },
+  safe: { flex: 1, backgroundColor: '#F7F6F2' }, content: { width: '100%', maxWidth: contentWidth, alignSelf: 'center', padding: 20, gap: 16, paddingBottom: 40 },
   title: { fontSize: 28, fontWeight: '700', color: '#1F2421' }, heading: { fontSize: 19, fontWeight: '700', color: '#1F2421' },
   card: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 18, padding: 18, gap: 16 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   text: { color: '#1F2421', fontSize: 16 }, muted: { color: '#646B66', fontSize: 14, lineHeight: 22 },
-  link: { color: '#2C4A6E', fontSize: 15, fontWeight: '600' }, input: { borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 8, minWidth: 55, padding: 7, textAlign: 'center' },
+  link: { color: '#2C4A6E', fontSize: 15, fontWeight: '600' }, input: { color: '#1F2421', borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 8, minWidth: 55, minHeight: 44, padding: 7, textAlign: 'center' },
   option: { flex: 1, borderWidth: 1, borderColor: '#E6E2D8', borderRadius: 10, padding: 12, alignItems: 'center' }, chosen: { backgroundColor: '#E7F2EC', borderColor: '#2C4A6E' },
   button: { backgroundColor: '#2C4A6E', padding: 14, borderRadius: 12, alignItems: 'center' }, buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   outline: { borderColor: '#2C4A6E', borderWidth: 1, padding: 14, borderRadius: 12, alignItems: 'center' }, disabled: { opacity: 0.4 },

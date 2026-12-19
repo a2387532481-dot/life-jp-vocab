@@ -68,7 +68,7 @@ async function main() {
   assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words').get().count, 1659);
   assert.equal(native.prepare('SELECT COUNT(*) AS count FROM words WHERE is_candidate = 1').get().count, 1629);
   assert.ok(native.prepare("SELECT 1 FROM pragma_table_info('words') WHERE name='example_source'").get());
-  assert.equal(native.prepare("SELECT value FROM settings WHERE key='vocabulary_data_version'").get().value, '3');
+  assert.equal(native.prepare("SELECT value FROM settings WHERE key='vocabulary_data_version'").get().value, '4');
   assert.equal(native.prepare('SELECT reading FROM words WHERE id=1004').get().reading, 'ぜいぬき');
   assert.equal(native.prepare('SELECT reading, meaning_zh FROM words WHERE id=1382060').get().reading, 'ぜいびき');
   assert.equal(native.prepare('SELECT meaning_zh FROM words WHERE id=1382060').get().meaning_zh, '税后；扣除税款后的（收入、利润等）');
@@ -148,10 +148,22 @@ async function main() {
   for (const sample of invalid) await assert.rejects(() => backup.parseBackup(sample, db));
   await assert.rejects(() => backup.restoreBackup(db, { ...parsed, review_cards: [...parsed.review_cards, parsed.review_cards[0]] }));
   assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
+  // Simulate the previous vocabulary version on an installation with progress.
+  native.prepare("UPDATE settings SET value = '3' WHERE key = 'vocabulary_data_version'").run();
+  native.prepare("UPDATE words SET scene_tag = 'transit' WHERE id = 1524880").run();
+  native.prepare("UPDATE words SET example_sentence = '彼女は赤いスカートをはいていた。' WHERE id = 1036360").run();
+  await data.initializeDatabase();
+  assert.equal(native.prepare("SELECT value FROM settings WHERE key = 'vocabulary_data_version'").get().value, '4');
+  assert.equal(native.prepare('SELECT scene_tag FROM words WHERE id = 1524880').get().scene_tag, 'dining');
+  assert.equal(native.prepare('SELECT example_sentence FROM words WHERE id = 1036360').get().example_sentence, '');
+  const upgraded = await backup.createBackup(db);
+  assert.deepEqual(upgraded.review_cards, original.review_cards);
+  assert.deepEqual(upgraded.settings, original.settings);
   native.prepare("UPDATE words SET meaning_zh = '本地编辑保留' WHERE id = 1001").run();
   await data.initializeDatabase();
   assert.deepEqual((await backup.createBackup(db)).review_cards, original.review_cards);
   assert.equal(native.prepare('SELECT meaning_zh FROM words WHERE id = 1001').get().meaning_zh, '本地编辑保留');
+  await require('./test_learning_features.cjs')({ data, backup, fsrs, db, native });
   console.log('Vocabulary migration/import, review preservation, one-time versioned upsert, queue, archive and backup checks passed.');
 }
 

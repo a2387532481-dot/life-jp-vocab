@@ -25,6 +25,17 @@ python scripts/add_tatoeba_examples.py --candidates D:\data\life_words.candidate
 
 当前的待审结果位于 `data/life_words.candidates.json`，其中 1,629 条词有 332 条匹配到日中例句；255 条带有人工校对的平假名读音，其余 77 条保留读音空缺等待补充。这些内容已导入 App，并会标记“候选待校对”。
 
+## 生成 App 测试词库
+
+```powershell
+python scripts/build_app_vocabulary.py
+python scripts/test_app_vocabulary.py
+```
+
+生成器合并种子词和候选词，应用 `data/life_words.overrides.json` 的编辑修正，保留已有词条 ID 与候选标记，再写入 `src/data/life_words.json`。词性映射保留常见兼类，区分副词与动词、い形容词与な形容词。覆盖项可以修正释义、语境、显示形式、读音、词性和场景；将 `example_sentence` 设为空字符串可停用例句，同时清空关联读音、译文和 App 中的署名。原始候选及署名不变，不能通过覆盖例句正文复用旧署名。
+
+版本 4 停用了 31 条误匹配或不适合生活学习的例句；App 当前保留 301 条候选词例句，71 条仍缺读音，另有 30 条种子词例句。生成结果不代表候选词已完成审核。测试检查词性回归、覆盖项校验、例句清理及生成结果与已提交词库的一致性。更新词库时也需提高下文所述的词库版本，并运行 `node scripts/test_backup.cjs` 验证升级后保留学习进度。
+
 ## 生成正式格式
 
 核对并补齐每条记录后，将该记录的 `needs_review` 改为 `false`，保留例句来源，再运行：
@@ -46,6 +57,10 @@ python scripts/audit_jmdict_readings.py --jmdict D:\data\JMdict_e.gz
 候选词以 JMdict `ent_seq` 对应记录核对；种子词按显示词形核对。报告里的 `unresolved` 表示 JMdict 没有完全相同的复合表达，需要人工确认，不能直接视为错误。该检查只核对读音与词形，不代表中文释义、声调或使用场景已审核。
 
 App 启动时根据 `src/data/vocabulary-version.ts` 中的 `APP_VOCABULARY_VERSION` 执行词库 upsert；词库变更时必须提高版本号。数据库迁移仅增加来源与候选标记列，既有 `review_cards` 不会清空。
+
+## 学习功能与数据库回归
+
+运行 `node scripts/test_backup.cjs`，会同时执行 `test_learning_features.cjs`。测试在 Node 的内存 SQLite 中运行真实 TypeScript 数据层，覆盖词库迁移、进度保留、备份还原、日文／假名／中文搜索、字面通配符、分页与筛选、本地日期统计、提前复习顺序和批量上限，以及提前评分后保留首次学习时间和新词额度。
 
 ## 图标
 

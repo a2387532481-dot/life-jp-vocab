@@ -3,6 +3,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import appWords from '@/data/life_words.json';
 import { APP_VOCABULARY_VERSION } from '@/data/vocabulary-version';
 import { DEFAULT_SETTINGS, type ReviewCard, type SceneTag, type Word } from '@/types';
+import { escapeLike, searchVariants } from '@/utils/search';
 
 const wordFields = [
   'id', 'kanji', 'display_text', 'reading', 'pitch_accent', 'pos', 'meaning_zh',
@@ -32,6 +33,9 @@ export async function initializeDatabase(): Promise<SQLiteDatabase> {
       is_archived INTEGER NOT NULL DEFAULT 0, first_studied_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_review_cards_due ON review_cards(is_archived, due);
+    CREATE INDEX IF NOT EXISTS idx_review_cards_first_studied ON review_cards(first_studied_at);
+    CREATE INDEX IF NOT EXISTS idx_words_scene ON words(scene_tag);
   `);
 
   // Migrate databases created by earlier builds without touching review progress.
@@ -94,6 +98,43 @@ export async function getSceneCounts(db: SQLiteDatabase, now = new Date()): Prom
 export async function getFirstWord(db: SQLiteDatabase): Promise<Word | null> {
   const row = await db.getFirstAsync<WordRow>('SELECT * FROM words ORDER BY id LIMIT 1');
   return row ? wordFromRow(row) : null;
+}
+
+export async function getWordById(db: SQLiteDatabase, wordId: number): Promise<Word | null> {
+  const row = await db.getFirstAsync<WordRow>('SELECT * FROM words WHERE id = ?', wordId);
+  return row ? wordFromRow(row) : null;
+}
+
+export type WordStatus = 'new' | 'learned' | 'archived';
+export interface SearchResult extends Word { status: WordStatus }
+export const SEARCH_PAGE_SIZE = 40;
+
+export async function searchWords(
+  db: SQLiteDatabase,
+  query: string,
+  options: { scene?: SceneTag; status?: WordStatus; offset?: number } = {},
+): Promise<{ words: SearchResult[]; total: number }> {
+  const variants = searchVariants(query);
+  const fields = ['w.kanji', 'w.display_text', 'w.reading', 'w.meaning_zh'];
+  const clauses: string[] = [];
+  const params: (string | number)[] = [];
+  if (variants.length) {
+    clauses.push(`(${variants.map(() => `(${fields.map((field) => `${field} LIKE ? ESCAPE '\\'`).join(' OR ')})`).join(' OR ')})`);
+    for (const variant of variants) params.push(...fields.map(() => `%${escapeLike(variant)}%`));
+  }
+  if (options.scene) { clauses.push('w.scene_tag = ?'); params.push(options.scene); }
+  const statusExpression = "CASE WHEN c.is_archived = 1 THEN 'archived' WHEN c.first_studied_at IS NOT NULL THEN 'learned' ELSE 'new' END";
+  if (options.status) { clauses.push(`(${statusExpression}) = ?`); params.push(options.status); }
+  const from = `FROM words w LEFT JOIN review_cards c ON c.word_id = w.id ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''}`;
+  const exactMatches = variants.length ? `CASE WHEN ${variants.map(() => '(w.reading = ? OR COALESCE(w.display_text, w.kanji, w.reading) = ?)').join(' OR ')} THEN 0 ELSE 1 END,` : '';
+  const [rows, count] = await Promise.all([
+    db.getAllAsync<WordRow & { status: WordStatus }>(`
+      SELECT w.*, ${statusExpression} AS status ${from}
+      ORDER BY ${exactMatches} w.freq_rank IS NULL, w.freq_rank ASC, w.id ASC LIMIT ? OFFSET ?
+    `, [...params, ...variants.flatMap((variant) => [variant, variant]), SEARCH_PAGE_SIZE, Math.max(0, Math.floor(options.offset ?? 0))]),
+    db.getFirstAsync<{ count: number }>(`SELECT COUNT(*) AS count ${from}`, params),
+  ]);
+  return { words: rows.map((row) => ({ ...wordFromRow(row), status: row.status })), total: count?.count ?? 0 };
 }
 
 interface WordRow extends Omit<Word, 'is_candidate' | 'example_source'> {
@@ -176,22 +217,66 @@ export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date())
   return Math.max(0, (Number.isInteger(limit) && limit >= 0 ? limit : 20) - (row?.count ?? 0));
 }
 
+export interface HomeStats {
+  total: number;
+  learned: number;
+  archived: number;
+  newToday: number;
+  studiedToday: number;
+  dailyGoal: number | null;
+  remainingToday: number | null;
+}
+
+export async function getHomeStats(db: SQLiteDatabase, now = new Date()): Promise<HomeStats> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const [row, settings] = await Promise.all([
+    db.getFirstAsync<Omit<HomeStats, 'dailyGoal' | 'remainingToday'>>(`
+      SELECT COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS learned,
+        COALESCE(SUM(CASE WHEN c.is_archived = 1 THEN 1 ELSE 0 END), 0) AS archived,
+        COALESCE(SUM(CASE WHEN c.first_studied_at >= ? AND c.first_studied_at < ? THEN 1 ELSE 0 END), 0) AS newToday,
+        COALESCE(SUM(CASE WHEN c.last_review >= ? AND c.last_review < ? AND c.first_studied_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS studiedToday
+      FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
+    `, start, end, start, end),
+    getSettings(db),
+  ]);
+  const stats = row ?? { total: 0, learned: 0, archived: 0, newToday: 0, studiedToday: 0 };
+  const limit = Number(settings.daily_new_limit);
+  const dailyGoal = settings.daily_new_limit === 'unlimited' ? null : Number.isInteger(limit) && limit >= 0 ? limit : 20;
+  return { ...stats, dailyGoal, remainingToday: dailyGoal === null ? null : Math.max(0, dailyGoal - stats.newToday) };
+}
+
 export interface StudyAvailability {
   newWords: number;
   remainingToday: number | null;
   nextReviewAt: number | null;
+  earlyReviewWords: number;
 }
 
 export async function getStudyAvailability(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<StudyAvailability> {
   const sceneFilter = scene ?? null;
-  const row = await db.getFirstAsync<{ new_words: number; next_review: number | null }>(`
+  const row = await db.getFirstAsync<{ new_words: number; next_review: number | null; early_review_words: number }>(`
     SELECT
       SUM(CASE WHEN c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL) THEN 1 ELSE 0 END) AS new_words,
-      MIN(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due > ? THEN c.due END) AS next_review
+      MIN(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due > ? THEN c.due END) AS next_review,
+      SUM(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due > ? THEN 1 ELSE 0 END) AS early_review_words
     FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
     WHERE (? IS NULL OR w.scene_tag = ?)
+  `, now.getTime(), now.getTime(), sceneFilter, sceneFilter);
+  return { newWords: row?.new_words ?? 0, remainingToday: await getRemainingNewCount(db, now), nextReviewAt: row?.next_review ?? null, earlyReviewWords: row?.early_review_words ?? 0 };
+}
+
+// Early review is explicit and never consumes the new-word target or includes skipped cards.
+export async function getEarlyReviewQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<Word[]> {
+  const sceneFilter = scene ?? null;
+  const rows = await db.getAllAsync<WordRow>(`
+    SELECT w.* FROM words w JOIN review_cards c ON c.word_id = w.id
+    WHERE c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due > ?
+      AND (? IS NULL OR w.scene_tag = ?)
+    ORDER BY c.due ASC, w.id ASC LIMIT 20
   `, now.getTime(), sceneFilter, sceneFilter);
-  return { newWords: row?.new_words ?? 0, remainingToday: await getRemainingNewCount(db, now), nextReviewAt: row?.next_review ?? null };
+  return rows.map(wordFromRow);
 }
 
 export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date(), extraNew = false): Promise<Word[]> {
