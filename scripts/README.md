@@ -46,3 +46,7 @@ python scripts/audit_jmdict_readings.py --jmdict D:\data\JMdict_e.gz
 候选词以 JMdict `ent_seq` 对应记录核对；种子词按显示词形核对。报告里的 `unresolved` 表示 JMdict 没有完全相同的复合表达，需要人工确认，不能直接视为错误。该检查只核对读音与词形，不代表中文释义、声调或使用场景已审核。
 
 App 启动时根据 `src/data/vocabulary-version.ts` 中的 `APP_VOCABULARY_VERSION` 执行词库 upsert；词库变更时必须提高版本号。数据库迁移仅增加来源与候选标记列，既有 `review_cards` 不会清空。
+
+## 图标
+
+`build_brand_icons.py` 用可编辑的像素字形生成“我日”图标，不需要 API 密钥或字体文件。安装 Pillow 后运行 `python scripts/build_brand_icons.py`，会同时更新 `assets/images/` 中的通用图标、Android 自适应图层、单色图层、启动图标、网页图标及可编辑的 `wori-icon.svg`。iOS 使用不透明的 1024×1024 PNG；Android 的文字位于自适应图标安全区域内。

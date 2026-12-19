@@ -1,22 +1,22 @@
 {
   "expo": {
-    "name": "life-jp-vocab",
+    "name": "我日",
     "slug": "life-jp-vocab",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lifejpvocab",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.lifejpvocab.mobile",
-      "buildNumber": "2",
-      "icon": "./assets/expo.icon"
+      "buildNumber": "3",
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "package": "app.lifejpvocab.mobile",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E3483D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -32,7 +32,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#E3483D",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

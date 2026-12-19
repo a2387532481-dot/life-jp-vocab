@@ -28,7 +28,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <View><Text style={styles.title}>日本生活词汇</Text><Text style={styles.muted}>每天一点，找回熟悉的日语</Text></View>
+          <View><Text style={styles.title}>我日</Text><Text style={styles.muted}>每天一点，找回熟悉的日语</Text></View>
           <Pressable onPress={() => router.push('/settings')}><Text style={styles.link}>设置</Text></Pressable>
         </View>
         {error ? <Text style={styles.error}>加载失败：{error}</Text> : null}
