@@ -163,10 +163,12 @@ export async function getSettings(db: SQLiteDatabase) {
   return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((row) => [row.key, row.value])) };
 }
 
-export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date()): Promise<number> {
+// null means the user has explicitly chosen unlimited new words.
+export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date()): Promise<number | null> {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const settings = await getSettings(db);
+  if (settings.daily_new_limit === 'unlimited') return null;
   const row = await db.getFirstAsync<{ count: number }>(
     'SELECT COUNT(*) AS count FROM review_cards WHERE first_studied_at >= ? AND first_studied_at < ?', start, end,
   );
@@ -174,8 +176,28 @@ export async function getRemainingNewCount(db: SQLiteDatabase, now = new Date())
   return Math.max(0, (Number.isInteger(limit) && limit >= 0 ? limit : 20) - (row?.count ?? 0));
 }
 
-export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<Word[]> {
+export interface StudyAvailability {
+  newWords: number;
+  remainingToday: number | null;
+  nextReviewAt: number | null;
+}
+
+export async function getStudyAvailability(db: SQLiteDatabase, scene?: SceneTag, now = new Date()): Promise<StudyAvailability> {
+  const sceneFilter = scene ?? null;
+  const row = await db.getFirstAsync<{ new_words: number; next_review: number | null }>(`
+    SELECT
+      SUM(CASE WHEN c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL) THEN 1 ELSE 0 END) AS new_words,
+      MIN(CASE WHEN c.is_archived = 0 AND c.first_studied_at IS NOT NULL AND c.due > ? THEN c.due END) AS next_review
+    FROM words w LEFT JOIN review_cards c ON c.word_id = w.id
+    WHERE (? IS NULL OR w.scene_tag = ?)
+  `, now.getTime(), sceneFilter, sceneFilter);
+  return { newWords: row?.new_words ?? 0, remainingToday: await getRemainingNewCount(db, now), nextReviewAt: row?.next_review ?? null };
+}
+
+export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = new Date(), extraNew = false): Promise<Word[]> {
   const remaining = await getRemainingNewCount(db, now);
+  // Unlimited learning and explicit extra sessions load manageable batches.
+  const batchSize = extraNew || remaining === null ? 20 : remaining;
   const sceneFilter = scene ?? null;
   const dueRows = await db.getAllAsync<WordRow>(`
     SELECT w.* FROM words w JOIN review_cards c ON c.word_id = w.id
@@ -188,7 +210,7 @@ export async function getStudyQueue(db: SQLiteDatabase, scene?: SceneTag, now = 
     WHERE (c.word_id IS NULL OR (c.is_archived = 0 AND c.first_studied_at IS NULL))
       AND (? IS NULL OR w.scene_tag = ?)
     ORDER BY w.freq_rank IS NULL, w.freq_rank ASC, w.id ASC LIMIT ?
-  `, sceneFilter, sceneFilter, remaining);
+  `, sceneFilter, sceneFilter, batchSize);
   return [...dueRows, ...freshRows].map(wordFromRow);
 }
 

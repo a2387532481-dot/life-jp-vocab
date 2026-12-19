@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Grade } from 'ts-fsrs';
 
-import { getReviewCard, getSettings, getStudyQueue, saveReviewCard, setArchived } from '@/db';
+import { getReviewCard, getSettings, getStudyAvailability, getStudyQueue, saveReviewCard, setArchived, type StudyAvailability } from '@/db';
 import { useDatabase } from '@/db/context';
 import { newCard, previewRatings, reviewCard } from '@/fsrs';
 import { SCENES, type CardMode, type RegisterType, type ReviewCard, type SceneTag, type Word } from '@/types';
@@ -21,7 +21,7 @@ const badgeColors: Record<RegisterType, { backgroundColor: string; color: string
 
 export default function StudyScreen() {
   const db = useDatabase();
-  const { scene } = useLocalSearchParams<{ scene?: string }>();
+  const { scene, extra } = useLocalSearchParams<{ scene?: string; extra?: string }>();
   const selectedScene = SCENES.find((item) => item.tag === scene)?.tag as SceneTag | undefined;
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -37,14 +37,16 @@ export default function StudyScreen() {
   const [completed, setCompleted] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [availability, setAvailability] = useState<StudyAvailability | null>(null);
   const lock = useRef(false);
   const current = queue.find((item) => item.availableAt <= now);
   const currentId = current?.word.id;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getStudyQueue(db, selectedScene), getSettings(db)]).then(([words, settings]) => {
+    Promise.all([getStudyQueue(db, selectedScene, new Date(), extra === 'true'), getSettings(db)]).then(([words, settings]) => {
       if (!active) return;
+      setAvailability(null);
       setQueue(words.map((word) => ({ word, availableAt: 0 })));
       setMode(settings.default_card_mode === 'context' ? 'context' : 'word');
       setHideDefault(settings.hide_kana_default !== 'false');
@@ -54,7 +56,16 @@ export default function StudyScreen() {
       setLoaded(true);
     }).catch((reason: unknown) => { if (active) { setError(String(reason)); setLoaded(true); } });
     return () => { active = false; };
-  }, [db, selectedScene]);
+  }, [db, selectedScene, extra]);
+
+  useEffect(() => {
+    if (!loaded || queue.length || availability !== null) return;
+    let active = true;
+    getStudyAvailability(db, selectedScene).then((value) => {
+      if (active) setAvailability(value);
+    }).catch((reason: unknown) => { if (active) setError(String(reason)); });
+    return () => { active = false; };
+  }, [db, loaded, queue.length, selectedScene, availability]);
 
   useEffect(() => {
     if (!loaded || !queue.length) return;
@@ -87,12 +98,24 @@ export default function StudyScreen() {
     finally { lock.current = false; setBusy(false); }
   }
 
+  function continueLearning() {
+    action(async () => {
+      const words = await getStudyQueue(db, selectedScene, new Date(), true);
+      setAvailability(null);
+      setCurrentCard(null); setPreview([]); setFlipped(false); setSkipped(null);
+      setQueue(words.map((word) => ({ word, availableAt: 0 })));
+      setNow(Date.now());
+      if (!words.length) setAvailability(await getStudyAvailability(db, selectedScene));
+    });
+  }
+
   function rate(grade: Grade) {
     if (!current || !currentCard) return;
     action(async () => {
       const timestamp = new Date();
       const updated = await reviewCard(currentCard, grade, timestamp);
       await saveReviewCard(db, current.word.id, updated, timestamp);
+      setAvailability(null);
       setCurrentCard(null); setPreview([]); setFlipped(false);
       setCompleted((previous) => new Set(previous).add(current.word.id));
       setSkipped(null);
@@ -109,6 +132,7 @@ export default function StudyScreen() {
     if (!current || !currentCard) return;
     action(async () => {
       await setArchived(db, current.word.id, true, currentCard);
+      setAvailability(null);
       setCurrentCard(null); setPreview([]); setFlipped(false);
       setSkipped(current);
       setQueue((items) => items.filter((item) => item.word.id !== current.word.id));
@@ -121,6 +145,7 @@ export default function StudyScreen() {
       const card = await getReviewCard(db, skipped.word.id);
       if (!card) throw new Error('无法找到跳过的词');
       await setArchived(db, skipped.word.id, false, card);
+      setAvailability(null);
       setQueue((items) => [...items, { ...skipped, availableAt: 0 }]);
       setSkipped(null); setNow(Date.now());
     });
@@ -142,7 +167,17 @@ export default function StudyScreen() {
       </View>
       {error ? <Text style={styles.error}>操作失败：{error}</Text> : null}
       {skipped ? <View style={styles.notice}><Text style={styles.muted}>已跳过「{skipped.word.display_text ?? skipped.word.kanji ?? skipped.word.reading}」</Text><Pressable disabled={busy} onPress={undo}><Text style={styles.link}>撤销</Text></Pressable></View> : null}
-      {!loaded ? <Text style={styles.muted}>正在准备词卡…</Text> : waiting ? <View style={styles.card}><Text style={styles.heading}>稍等一下</Text><Text style={styles.body}>还有 {queue.length} 个词需要巩固，约 {Math.ceil(seconds / 60)} 分钟后继续。</Text><Text style={styles.muted}>页面会在到期时自动显示词卡。</Text></View> : !word ? <View style={styles.card}><Text style={styles.heading}>今天完成啦</Text><Text style={styles.body}>本次完成 {completed.size} 个词</Text><Pressable style={styles.primary} onPress={() => router.replace('/')}><Text style={styles.primaryText}>返回首页</Text></Pressable></View> : <>
+      {!loaded ? <Text style={styles.muted}>正在准备词卡…</Text> : waiting ? <View style={styles.card}><Text style={styles.heading}>稍等一下</Text><Text style={styles.body}>还有 {queue.length} 个词需要巩固，约 {Math.ceil(seconds / 60)} 分钟后继续。</Text><Text style={styles.muted}>页面会在到期时自动显示词卡。</Text></View> : !word ? <View style={styles.card}>
+        <Text style={styles.heading}>本轮已结束</Text>
+        <Text style={styles.body}>本次完成 {completed.size} 个词</Text>
+        {availability ? <>
+          <Text style={styles.muted}>{availability.newWords > 0 ? availability.remainingToday === 0 ? '今日新词目标已完成，仍可继续加学。' : '还可以继续学习下一批新词。' : '当前场景没有未学新词了，可回首页切换其他场景。'}</Text>
+          {availability.nextReviewAt !== null ? <Text style={styles.muted}>下次复习：{new Date(availability.nextReviewAt).toLocaleString()}</Text> : null}
+          {availability.newWords > 0 ? <Pressable disabled={busy} style={[styles.primary, busy && styles.disabled]} onPress={continueLearning}><Text style={styles.primaryText}>{busy ? '正在准备…' : '再学 20 个新词'}</Text></Pressable> : null}
+        </> : <Text style={styles.muted}>正在检查可继续学习的词…</Text>}
+        <Pressable onPress={() => router.push('/settings')}><Text style={styles.link}>调整每日目标 / 开启不限量</Text></Pressable>
+        <Pressable onPress={() => router.replace('/')}><Text style={styles.link}>返回首页</Text></Pressable>
+      </View> : <>
         <View style={styles.header}>
           <Text style={styles.muted}>{SCENES.find((item) => item.tag === word.scene_tag)?.label}</Text>
           <Text style={[styles.badge, badgeColors[word.is_candidate ? '待校对' : word.register]]}>{word.is_candidate ? '候选待校对' : word.register}</Text>

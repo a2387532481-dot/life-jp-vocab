@@ -20,7 +20,7 @@ export default function SettingsScreen() {
 
   const refresh = useCallback(async () => {
     const [values, counts] = await Promise.all([getSettings(db), getSceneCounts(db)]);
-    setSettings(values); setLimit(values.daily_new_limit); setArchived(counts.reduce((sum, item) => sum + item.archived, 0));
+    setSettings(values); setLimit(values.daily_new_limit === 'unlimited' ? '20' : values.daily_new_limit); setArchived(counts.reduce((sum, item) => sum + item.archived, 0));
   }, [db]);
   useFocusEffect(useCallback(() => { refresh().catch((error: unknown) => Alert.alert('加载失败', String(error))); }, [refresh]));
 
@@ -70,7 +70,9 @@ export default function SettingsScreen() {
     <Text style={styles.title}>设置</Text>
     <Text style={styles.heading}>学习偏好</Text>
     <View style={styles.card}>
-      <View style={styles.row}><Text style={styles.text}>每日新词上限</Text><View style={styles.row}><TextInput style={styles.input} value={limit} onChangeText={setLimit} keyboardType="number-pad" maxLength={4} accessibilityLabel="每日新词上限" /><Pressable onPress={saveLimit}><Text style={styles.link}>保存</Text></Pressable></View></View>
+      <View style={styles.row}><Text style={styles.text}>新词不限量</Text><Switch value={settings.daily_new_limit === 'unlimited'} onValueChange={(value) => update('daily_new_limit', value ? 'unlimited' : DEFAULT_SETTINGS.daily_new_limit)} /></View>
+      {settings.daily_new_limit !== 'unlimited' ? <View style={styles.row}><Text style={styles.text}>每日新词目标</Text><View style={styles.row}><TextInput style={styles.input} value={limit} onChangeText={setLimit} keyboardType="number-pad" maxLength={4} accessibilityLabel="每日新词目标" /><Pressable onPress={saveLimit}><Text style={styles.link}>保存</Text></Pressable></View></View> : null}
+      <Text style={styles.muted}>达到目标后仍可手动加学；开启不限量后，每次接着学 20 个新词。设为 0 时仅安排复习，到期复习始终不受新词目标限制。</Text>
       <View style={styles.row}><Text style={styles.text}>默认隐藏假名</Text><Switch value={settings.hide_kana_default === 'true'} onValueChange={(value) => update('hide_kana_default', String(value))} /></View>
       <View style={styles.row}><Text style={styles.text}>切卡自动朗读</Text><Switch value={settings.auto_speak === 'true'} onValueChange={(value) => update('auto_speak', String(value))} /></View>
       <Text style={styles.text}>默认卡片模式</Text>

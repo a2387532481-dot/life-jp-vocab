@@ -91,6 +91,42 @@ async function main() {
   assert.equal(await data.getRemainingNewCount(db, now), 19);
   assert.equal((await data.getStudyQueue(db, undefined, new Date(reviewed.dueAt.getTime() + 1)))[0].id, candidateId);
   await data.setArchived(db, 1002, true, await fsrs.newCard(1002, now));
+
+  // Reproduce a learner who used the daily target while every card is due tomorrow.
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60_000);
+  const currentCards = native.prepare('SELECT * FROM review_cards ORDER BY word_id').all();
+  native.prepare('UPDATE review_cards SET due = ?').run(tomorrow.getTime());
+  await data.setSetting(db, 'daily_new_limit', '1');
+  assert.equal(await data.getRemainingNewCount(db, now), 0);
+  assert.equal((await data.getStudyQueue(db, undefined, now)).length, 0);
+  const ended = await data.getStudyAvailability(db, undefined, now);
+  assert.equal(ended.remainingToday, 0);
+  assert.ok(ended.newWords > 20);
+  assert.equal(ended.nextReviewAt, tomorrow.getTime());
+  const extra = await data.getStudyQueue(db, undefined, now, true);
+  assert.equal(extra.length, 20, 'learners can explicitly continue beyond their daily target');
+  assert.ok(extra.every((word) => word.id !== candidateId && word.id !== 1002));
+  assert.ok((await data.getStudyQueue(db, 'clinic', now, true)).every((word) => word.scene_tag === 'clinic'));
+  assert.equal((await data.getSettings(db)).daily_new_limit, '1', 'extra sessions do not change the saved target');
+
+  // A zero target still allows scheduled reviews and an explicit extra session.
+  await data.setSetting(db, 'daily_new_limit', '0');
+  native.prepare('UPDATE review_cards SET due = ? WHERE word_id = ?').run(now.getTime(), candidateId);
+  assert.deepEqual((await data.getStudyQueue(db, undefined, now)).map((word) => word.id), [candidateId]);
+  const extraWithReview = await data.getStudyQueue(db, undefined, now, true);
+  assert.equal(extraWithReview.length, 21);
+  assert.equal(extraWithReview[0].id, candidateId);
+
+  await data.setSetting(db, 'daily_new_limit', 'unlimited');
+  assert.equal(await data.getRemainingNewCount(db, now), null);
+  assert.equal((await data.getStudyQueue(db, undefined, now)).length, 21);
+  const unlimitedBackup = await backup.parseBackup(JSON.stringify(await backup.createBackup(db)), db);
+  assert.equal(unlimitedBackup.settings.daily_new_limit, 'unlimited');
+  await data.setSetting(db, 'daily_new_limit', '20');
+  await backup.restoreBackup(db, unlimitedBackup);
+  assert.equal((await data.getSettings(db)).daily_new_limit, 'unlimited');
+  for (const row of currentCards) native.prepare('UPDATE review_cards SET due = ? WHERE word_id = ?').run(row.due, row.word_id);
+
   await data.setSetting(db, 'daily_new_limit', '8');
 
   const original = await backup.createBackup(db);

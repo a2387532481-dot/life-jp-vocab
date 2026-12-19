@@ -2,19 +2,19 @@
   "expo": {
     "name": "我日",
     "slug": "life-jp-vocab",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lifejpvocab",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.lifejpvocab.mobile",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "icon": "./assets/images/icon.png"
     },
     "android": {
       "package": "app.lifejpvocab.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#E3483D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

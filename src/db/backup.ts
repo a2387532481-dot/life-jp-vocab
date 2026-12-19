@@ -23,7 +23,8 @@ export async function parseBackup(text: string, db: SQLiteDatabase): Promise<Bac
   try { value = JSON.parse(text); } catch { throw new Error('文件不是有效的 JSON'); }
   if (!isRecord(value) || value.schema_version !== 1 || typeof value.exported_at !== 'string' || !Number.isFinite(Date.parse(value.exported_at)) || !Array.isArray(value.review_cards) || !isRecord(value.settings)) throw new Error('备份格式或版本不正确');
   const settings = value.settings;
-  if (typeof settings.daily_new_limit !== 'string' || !/^\d+$/.test(settings.daily_new_limit) || Number(settings.daily_new_limit) > 1000 || typeof settings.auto_speak !== 'string' || !['true', 'false'].includes(settings.auto_speak) || typeof settings.hide_kana_default !== 'string' || !['true', 'false'].includes(settings.hide_kana_default) || typeof settings.default_card_mode !== 'string' || !['word', 'context'].includes(settings.default_card_mode)) throw new Error('备份中的设置不合法');
+  const validNewLimit = typeof settings.daily_new_limit === 'string' && (settings.daily_new_limit === 'unlimited' || (/^\d+$/.test(settings.daily_new_limit) && Number(settings.daily_new_limit) <= 1000));
+  if (!validNewLimit || typeof settings.auto_speak !== 'string' || !['true', 'false'].includes(settings.auto_speak) || typeof settings.hide_kana_default !== 'string' || !['true', 'false'].includes(settings.hide_kana_default) || typeof settings.default_card_mode !== 'string' || !['word', 'context'].includes(settings.default_card_mode)) throw new Error('备份中的设置不合法');
   const known = new Set((await db.getAllAsync<{ id: number }>('SELECT id FROM words')).map((x) => x.id));
   const seen = new Set<number>();
   for (const row of value.review_cards) {

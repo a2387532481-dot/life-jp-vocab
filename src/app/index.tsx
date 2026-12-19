@@ -10,7 +10,7 @@ import { SCENES, type SceneTag } from '@/types';
 export default function HomeScreen() {
   const db = useDatabase();
   const [counts, setCounts] = useState<SceneCount[]>([]);
-  const [remaining, setRemaining] = useState(0);
+  const [remaining, setRemaining] = useState<number | null>(0);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
@@ -37,9 +37,10 @@ export default function HomeScreen() {
           <Text style={styles.muted}>词库已扩充；带“候选待校对”标记的词条尚未人工核验。</Text>
           <View style={styles.row}>
             <View><Text style={styles.number}>{counts.reduce((n, item) => n + item.due, 0)}</Text><Text style={styles.muted}>待复习</Text></View>
-            <View><Text style={styles.number}>{remaining}</Text><Text style={styles.muted}>剩余新词额度</Text></View>
+            <View><Text style={styles.number}>{remaining ?? '不限量'}</Text><Text style={styles.muted}>今日可学新词</Text></View>
           </View>
           <Pressable style={styles.primary} onPress={() => start()}><Text style={styles.primaryText}>全部场景混合开始</Text></Pressable>
+          {remaining === 0 && counts.some((item) => item.new_words > 0) ? <Pressable onPress={() => router.push({ pathname: '/study', params: { extra: 'true' } })}><Text style={styles.link}>继续加学 20 个新词 ›</Text></Pressable> : null}
         </View>
         <Text style={styles.section}>生活场景</Text>
         {SCENES.map((scene) => {
